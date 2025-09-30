@@ -587,7 +587,7 @@ export default function Home() {
           </div>
 
           {/* Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 items-stretch">
+          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
             {loading ? (
               Array.from({ length: 4 }).map((_, index) => (
                 <ProductCardSkeleton key={index} index={index} />
