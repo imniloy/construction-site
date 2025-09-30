@@ -226,9 +226,99 @@ export default function Home() {
 
   return (
     <div className="bg-white dark:bg-gray-900 text-gray-800 dark:text-white">
+      {/* 1. Mobile-Specific Horizontal Category Scroller */}
+      <div className="md:hidden py-4 px-2 border-b border-gray-200 dark:border-gray-700">
+        <div className="flex justify-between items-center mb-3 px-2">
+          <h2 className="text-xl font-semibold text-gray-800 dark:text-gray-200">
+            Browse Categories
+          </h2>
+          <Link
+            href="/categories"
+            className="text-sm text-[#FA8C01] font-medium hover:underline"
+          >
+            See All
+          </Link>
+        </div>
+
+        {/* Horizontal Scroll Container */}
+        <div className="flex overflow-x-auto gap-4 custom-scrollbar pb-2">
+          {loading
+            ? Array.from({ length: 5 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex flex-col items-center min-w-[80px] animate-pulse"
+                >
+                  <div className="w-10 h-10 bg-gray-300 dark:bg-gray-700 rounded-lg mb-1"></div>
+                  <div className="h-3 w-16 bg-gray-300 dark:bg-gray-700 rounded"></div>
+                </div>
+              ))
+            : categories
+                .sort((a, b) => a.id - b.id)
+                .slice(0, 8) // Limit categories shown in the mobile bar
+                .map((cat, index) => (
+                  <Link
+                    key={cat.id}
+                    href={`/category-details?categoryId=${cat.id}`}
+                    className="flex flex-col items-center text-center p-1 min-w-[80px] transition-transform duration-200 ease-in-out hover:scale-105"
+                  >
+                    {typeof cat.imageUrl === "string" &&
+                    cat.imageUrl.trim() !== "" ? (
+                      <Image
+                        src={cat.imageUrl}
+                        alt={cat.name}
+                        width={40}
+                        height={40}
+                        className="w-10 h-10 object-cover rounded-lg mb-1 shadow-md"
+                      />
+                    ) : (
+                      <div className="w-10 h-10 bg-gray-200 dark:bg-gray-700 rounded-lg mb-1 flex items-center justify-center">
+                        <FaCheck
+                          className="text-gray-500 dark:text-gray-400"
+                          size={20}
+                        />
+                      </div>
+                    )}
+                    <span className="text-xs font-medium text-gray-700 dark:text-gray-300 line-clamp-2">
+                      {cat.name}
+                    </span>
+                  </Link>
+                ))}
+        </div>
+      </div>
+      {/* End of Mobile-Specific Category Scroller */}
+
+      {/* 2. Universal Buttons (View All Posts & Consultancy) */}
+      <div className="md:hidden flex flex-col gap-2 p-2 pt-0">
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="mt-2"
+        >
+          <Link href="/post">
+            <button className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-orange-400 to-[#FA8C01] text-white font-semibold text-sm rounded-md shadow-lg hover:scale-[1.02] hover:shadow-xl transition-transform duration-300 ease-in-out">
+              <FaArrowUp className="animate-bounce" />
+              View All Posts
+            </button>
+          </Link>
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="mt-2"
+        >
+          <Link href="/house-design-consultancy">
+            <button className="w-full px-6 py-3 bg-[#FA8C01] text-sm text-white rounded-md hover:bg-orange-600 transition duration-200 ease-in-out shadow-lg hover:scale-[1.02] hover:shadow-xl">
+              House Design Consultancy
+            </button>
+          </Link>
+        </motion.div>
+      </div>
+
       {/* Hero Section */}
       <div className="flex flex-col md:flex-row">
-        <div className="w-full sm:mr-4 sm:mt-6 md:w-1/3 bg-gray-100 dark:bg-blue-950 p-4 rounded-lg shadow-lg hover:shadow-2xl transition-shadow duration-300 ease-in-out">
+        {/* Desktop Category List - Hidden on mobile, visible on medium and up */}
+        <div className="hidden md:block w-full sm:mr-4 sm:mt-6 md:w-1/3 bg-gray-100 dark:bg-blue-950 p-4 rounded-lg shadow-lg hover:shadow-2xl transition-shadow duration-300 ease-in-out">
           <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-gray-200">
             Browse Categories
           </h2>
@@ -250,7 +340,6 @@ export default function Home() {
                   : categories &&
                     categories
                       .sort((a, b) => a.id - b.id)
-                      // .slice(0, 8)
                       .map((cat, index) => {
                         const isOpen = openCategories.includes(cat.id);
                         return (
@@ -268,7 +357,16 @@ export default function Home() {
                               className="mb-3"
                             >
                               <button
-                                onClick={() => toggleCategory(cat.id)}
+                                onClick={(e) => {
+                                  // FIX: Prevent link navigation if category has children to toggle dropdown
+                                  if (
+                                    cat.children &&
+                                    cat.children?.length > 0
+                                  ) {
+                                    e.preventDefault();
+                                    toggleCategory(cat.id);
+                                  }
+                                }}
                                 className="flex items-center gap-2 py-2 border-b border-gray-200 dark:border-gray-500 w-full text-left hover:bg-gray-200 dark:hover:bg-gray-800 rounded-md transition-colors duration-300 ease-in-out"
                               >
                                 {cat.imageUrl && (
@@ -357,11 +455,11 @@ export default function Home() {
             </ul>
           </div>
 
-          {/* Buttons outside scrollable area */}
+          {/* Buttons outside scrollable area (Desktop - kept here to maintain sidebar flow) */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-4"
+            className="mt-4 hidden md:block" // Add hidden/md:block to ensure they don't double render
           >
             <Link href="/post">
               <button className="w-full flex items-center justify-center gap-2 px-5 py-3 bg-gradient-to-r from-orange-400 to-[#FA8C01] text-white font-semibold text-sm rounded-md shadow-lg hover:scale-105 hover:shadow-xl transition-transform duration-300 ease-in-out">
@@ -374,7 +472,7 @@ export default function Home() {
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="mt-4"
+            className="mt-4 hidden md:block" // Add hidden/md:block to ensure they don't double render
           >
             <Link href="/house-design-consultancy">
               <button className="w-full px-6 py-3 bg-[#FA8C01] text-sm text-white rounded-md hover:bg-orange-600 transition duration-200 ease-in-out">
