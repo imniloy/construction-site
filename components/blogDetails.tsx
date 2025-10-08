@@ -1,13 +1,14 @@
+//components/blogDetails.tsx
+
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
-import Image from "next/image";
-import { GoClockFill } from "react-icons/go";
-import { FaUserCircle } from "react-icons/fa";
 import { baseUrl } from "@/utils/constant";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import Image from "next/image";
+import { useParams, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { FaUserCircle } from "react-icons/fa";
+import { GoClockFill } from "react-icons/go";
 
 interface Card {
   id: number;
@@ -224,7 +225,9 @@ export default function BlogDetailsPage() {
               <div
                 className="relative h-64 w-full cursor-pointer"
                 onClick={() =>
-                  router.push(`/consultancy-details?blogDetails=${card.id}`)
+                  router.push(
+                    `/consultancy-details?consultancy-details=${card.id}`
+                  )
                 }
               >
                 {card.image ? (
@@ -251,7 +254,9 @@ export default function BlogDetailsPage() {
                 </div>
                 <h3
                   onClick={() =>
-                    router.push(`/consultancy-details?blogDetails=${card.id}`)
+                    router.push(
+                      `/consultancy-details?consultancy-details=${card.id}`
+                    )
                   }
                   className="text-md font-semibold mb-2 cursor-pointer hover:text-[#FA8C01] transition"
                 >
@@ -267,7 +272,9 @@ export default function BlogDetailsPage() {
 
                 <button
                   onClick={() =>
-                    router.push(`/consultancy-details?blogDetails=${card.id}`)
+                    router.push(
+                      `/consultancy-details?consultancy-details=${card.id}`
+                    )
                   }
                   className="mt-auto sm:w-1/2 bg-[#FA8C01] hover:bg-orange-600 text-white text-xs font-semibold rounded-sm px-8 py-2 transition"
                 >

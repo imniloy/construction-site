@@ -1,11 +1,12 @@
+//house-design-consultancy/page.tsx
 "use client";
 
-import React, { useEffect, useState } from "react";
-import Image from "next/image";
-import { GoClockFill } from "react-icons/go";
 import { baseUrl } from "@/utils/constant";
+import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { useEffect, useState } from "react";
+import { GoClockFill } from "react-icons/go";
 
 interface Card {
   id: number;
