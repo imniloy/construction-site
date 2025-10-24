@@ -1,13 +1,13 @@
 "use client";
 
+import { baseUrl } from "@/utils/constant";
+import { easeOut, motion } from "framer-motion"; // Import Framer Motion
+import { Eye, EyeOff } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
 import { toast } from "react-toastify"; // Import the toast functionality
-import Image from "next/image";
-import { baseUrl } from "@/utils/constant";
-import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { motion, easeOut } from "framer-motion"; // Import Framer Motion
-
 const AgentRegistration = () => {
   const router = useRouter();
   const [formData, setFormData] = useState({
@@ -17,7 +17,7 @@ const AgentRegistration = () => {
     phone_no: "",
     latitude: "",
     longitude: "",
-    category_name: "",
+    // category_name: "",
     category_mobile_number: "",
     company_address: "",
     password: "",
@@ -32,7 +32,7 @@ const AgentRegistration = () => {
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [selectedThanaId, setSelectedThanaId] = useState("");
   const [csrfToken, setCsrfToken] = useState("");
-
+  const [showPassword, setShowPassword] = useState(false); // Password toggle
   // ✅ Get CSRF from cookie or fetch it
   useEffect(() => {
     const fetchCsrfToken = async () => {
@@ -251,7 +251,7 @@ const AgentRegistration = () => {
                   placeholder="Enter your name"
                 />
               </div>
-              <div>
+              {/* <div>
                 <label
                   htmlFor="category_name"
                   className="block text-sm font-medium text-gray-700 dark:text-gray-300"
@@ -267,7 +267,7 @@ const AgentRegistration = () => {
                   className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-500"
                   placeholder="Enter your category name"
                 />
-              </div>
+              </div> */}
               <div>
                 <label
                   htmlFor="phone_no"
@@ -304,23 +304,33 @@ const AgentRegistration = () => {
               </div>
 
               {/* Password field */}
-              <div>
+              <div className="relative">
                 <label
                   htmlFor="password"
                   className="block text-sm font-medium text-gray-700 dark:text-gray-300"
                 >
                   Enter Password <span className="text-red-500">*</span>
                 </label>
-                <input
-                  type="password"
-                  id="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-500"
-                  placeholder="Enter your password"
-                />
+                <div className="mt-2 relative flex items-center">
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    id="password"
+                    name="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-500 pr-10"
+                    placeholder="Enter your password"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 focus:outline-none"
+                  >
+                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                  </button>
+                </div>
               </div>
+
               <div>
                 <label
                   htmlFor="email"

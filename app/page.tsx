@@ -76,6 +76,7 @@ export default function Home() {
   } | null>(null);
   const [categories, setCategories] = useState<any[]>([]);
   const [csrfToken, setCsrfToken] = useState("");
+  const [showFullDesc, setShowFullDesc] = useState<number | null>(null);
 
   // Get location on mount
   useEffect(() => {
@@ -546,7 +547,7 @@ export default function Home() {
       </div>
 
       {/* Product Cards Section */}
-      <div className="p-4 sm:p-6 shadow-lg rounded-lg mt-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-all duration-300 ease-in-out hover:shadow-2xl">
+      <div className="p-4 sm:p-6 shadow-lg rounded-2xl mt-6 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 transition-all duration-300 ease-in-out hover:shadow-2xl">
         {/* Horizontally scrollable container */}
         <div
           className="overflow-x-auto custom-scrollbar pb-2"
@@ -555,8 +556,7 @@ export default function Home() {
             scrollbarColor: "#d1d5db transparent",
           }}
         >
-          {/* Flex container instead of grid for horizontal scroll */}
-          <div className="flex gap-4 sm:gap-5 min-w-max">
+          <div className="flex gap-5 min-w-max">
             {loading
               ? Array.from({ length: 5 }).map((_, index) => (
                   <ProductCardSkeleton key={index} index={index} />
@@ -569,64 +569,92 @@ export default function Home() {
                       key={cat.id}
                       href={`/category-details?categoryId=${cat.id}`}
                     >
-                      {" "}
                       <motion.div
                         key={cat.id}
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
                         transition={{ delay: index * 0.1 }}
-                        className="min-w-[220px] p-4 sm:py-6 dark:bg-gray-700 rounded-lg transition-all duration-300 ease-in-out hover:shadow-lg hover:scale-105 flex flex-col items-center text-center"
-                        style={{
-                          boxShadow:
-                            "0px 1px 3px 0px #efc793, 1px 0px 3px 0px #efc793, -1px 0px 3px 0px #efc793, 0px -1px 1px 0px rgba(239, 199, 147, 0.2)",
-                        }}
+                        className="w-[220px] sm:w-[240px] h-auto min-h-[340px] flex flex-col justify-between items-center text-center p-4 rounded-2xl bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 shadow-md hover:shadow-xl hover:scale-105 transition-transform duration-300 ease-in-out"
                       >
-                        {typeof cat.imageUrl === "string" &&
-                        cat.imageUrl.trim() !== "" ? (
-                          <Image
-                            src={cat.imageUrl}
-                            alt={cat.name}
-                            width={40}
-                            height={40}
-                            className="mb-2 rounded-full"
-                          />
-                        ) : (
-                          <div className="w-10 h-10 bg-gray-300 rounded-full mb-2" />
-                        )}
+                        {/* Image */}
+                        <div className="w-16 h-16 rounded-full overflow-hidden bg-gray-100 dark:bg-gray-600 flex items-center justify-center shadow-sm">
+                          {typeof cat.imageUrl === "string" &&
+                          cat.imageUrl.trim() !== "" ? (
+                            <Image
+                              src={cat.imageUrl}
+                              alt={cat.name}
+                              width={64}
+                              height={64}
+                              className="object-cover w-full h-full"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gray-300 dark:bg-gray-600" />
+                          )}
+                        </div>
 
-                        <h3 className="font-semibold mb-2 text-md text-gray-800 dark:text-gray-100">
+                        {/* Title */}
+                        <h3 className="font-semibold mt-3 text-gray-900 dark:text-gray-100 text-base truncate w-full">
                           {cat.name}
                         </h3>
 
-                        <div className="flex items-center justify-center mb-2">
-                          <p className="text-md font-semibold text-[#D2153D] dark:text-[#D2153D]">
-                            Tk. {cat.price} per {cat.unit}
+                        {/* Price & Tag */}
+                        <div className="flex items-center justify-center gap-2 mt-2">
+                          <p className="text-sm font-semibold text-[#D2153D] dark:text-[#D2153D]">
+                            Tk. {cat.price} / {cat.unit}
                           </p>
-                          <span className="ml-2 text-md">
-                            {cat.tag === "up" && (
-                              <FaArrowUp
-                                className="bg-red-600 text-white rounded-full p-1"
-                                title="Increasing"
-                              />
-                            )}
-                            {cat.tag === "down" && (
-                              <FaArrowDown
-                                className="bg-purple-800 text-white rounded-full p-1"
-                                title="Decreasing"
-                              />
-                            )}
-                            {(cat.tag === "same" || !cat.tag) && (
-                              <FaCheck
-                                className="bg-green-800 text-white rounded-full p-1"
-                                title="No Change"
-                              />
-                            )}
-                          </span>
+                          {cat.tag === "up" && (
+                            <FaArrowUp
+                              className="bg-red-600 text-white rounded-full p-1"
+                              title="Increasing"
+                            />
+                          )}
+                          {cat.tag === "down" && (
+                            <FaArrowDown
+                              className="bg-purple-800 text-white rounded-full p-1"
+                              title="Decreasing"
+                            />
+                          )}
+                          {(cat.tag === "same" || !cat.tag) && (
+                            <FaCheck
+                              className="bg-green-700 text-white rounded-full p-1"
+                              title="No Change"
+                            />
+                          )}
                         </div>
-                        <div
-                          className="text-sm text-gray-400 dark:text-gray-500 mt-2"
-                          dangerouslySetInnerHTML={{ __html: cat.description }}
-                        />
+
+                        {/* Description with Read More / Less */}
+                        <div className="text-sm text-gray-500 dark:text-gray-400 mt-3 leading-snug text-justify">
+                          {showFullDesc === cat.id ? (
+                            <div
+                              dangerouslySetInnerHTML={{
+                                __html: cat.description,
+                              }}
+                            />
+                          ) : (
+                            <div
+                              className="line-clamp-3"
+                              dangerouslySetInnerHTML={{
+                                __html: cat.description,
+                              }}
+                            />
+                          )}
+
+                          {cat.description && cat.description.length > 100 && (
+                            <button
+                              onClick={(e) => {
+                                e.preventDefault();
+                                setShowFullDesc(
+                                  showFullDesc === cat.id ? null : cat.id
+                                );
+                              }}
+                              className="text-[#FA8C01] font-medium mt-1 hover:underline"
+                            >
+                              {showFullDesc === cat.id
+                                ? "Read Less"
+                                : "Read More"}
+                            </button>
+                          )}
+                        </div>
                       </motion.div>
                     </Link>
                   ))}
@@ -636,28 +664,18 @@ export default function Home() {
         {/* Custom scrollbar styles */}
         <style jsx>{`
           .custom-scrollbar::-webkit-scrollbar {
-            height: 4px;
+            height: 6px;
           }
-
           .custom-scrollbar::-webkit-scrollbar-track {
             background: transparent;
-            border-radius: 2px;
+            border-radius: 3px;
           }
-
           .custom-scrollbar::-webkit-scrollbar-thumb {
-            background: #d1d5db;
-            border-radius: 2px;
-            opacity: 0.6;
+            background: #fa8c01;
+            border-radius: 3px;
           }
-
           .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-            background: #9ca3af;
-            opacity: 0.8;
-          }
-
-          .custom-scrollbar {
-            scrollbar-width: thin;
-            scrollbar-color: #fa8c01 transparent;
+            background: #f97316;
           }
         `}</style>
       </div>

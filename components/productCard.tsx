@@ -1,20 +1,20 @@
 "use client";
 
+import CartModal from "@/components/cartModal";
+import { addToCart, CartItem } from "@/store/cartSlice";
+import { useAppDispatch } from "@/store/hooks";
+import { store } from "@/store/store";
+import { Product } from "@/types/Product";
+import { baseUrl } from "@/utils/constant";
+import { motion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
-import { FaMapMarkerAlt, FaCommentDots } from "react-icons/fa";
-import { CiUser } from "react-icons/ci";
-import { useAppDispatch } from "@/store/hooks";
-import { addToCart, CartItem } from "@/store/cartSlice";
-import { toast } from "react-toastify";
 import { useRouter } from "next/navigation";
-import { Product } from "@/types/Product";
-import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { parseCookies } from "nookies";
-import { store } from "@/store/store";
-import { baseUrl } from "@/utils/constant";
-import CartModal from "@/components/cartModal";
+import { useState } from "react";
+import { CiUser } from "react-icons/ci";
+import { FaCommentDots, FaMapMarkerAlt } from "react-icons/fa";
+import { toast } from "react-toastify";
 
 type EnrichedProduct = Product & {
   distance?: number | null;
@@ -116,9 +116,9 @@ export default function ProductCard({
       return;
     }
 
-    const ownerId = product.store?.ownerId;
+    const ownerId = Number(product.store?.owner?.id);
     const ownerType = product.store?.ownerType;
-
+    console.log("Owner ID:", ownerId, "Owner Type:", ownerType);
     if (!ownerId || !ownerType) {
       toast.error("Seller information not available.");
       return;

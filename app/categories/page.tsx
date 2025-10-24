@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Image from "next/image";
-import Link from "next/link";
 import { baseUrl } from "@/utils/constant";
 import { motion } from "framer-motion";
+import Image from "next/image";
+import Link from "next/link";
+import { useEffect, useState } from "react";
 
 interface Category {
   id: number;
@@ -17,6 +17,7 @@ interface Category {
 export default function CategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedDescId, setExpandedDescId] = useState<number | null>(null);
 
   useEffect(() => {
     const fetchCategories = async () => {
@@ -34,6 +35,10 @@ export default function CategoriesPage() {
 
     fetchCategories();
   }, []);
+
+  const toggleDescription = (id: number) => {
+    setExpandedDescId(expandedDescId === id ? null : id);
+  };
 
   return (
     <div className="min-h-screen bg-white dark:bg-gray-900 text-gray-800 dark:text-white p-6">
@@ -56,7 +61,7 @@ export default function CategoriesPage() {
             {[...Array(8)].map((_, i) => (
               <div
                 key={i}
-                className="bg-gray-200 dark:bg-gray-800 rounded-lg p-6 animate-pulse"
+                className="bg-gray-200 dark:bg-gray-800 rounded-lg p-6 animate-pulse h-[340px]"
               >
                 <div className="w-16 h-16 mx-auto bg-gray-300 dark:bg-gray-700 rounded-full mb-4" />
                 <div className="h-4 bg-gray-300 dark:bg-gray-700 rounded w-3/4 mx-auto mb-2" />
@@ -71,50 +76,76 @@ export default function CategoriesPage() {
                 key={cat.id}
                 href={`/category-details?categoryId=${cat.id}`}
               >
-                {" "}
                 <motion.div
-                  key={cat.id}
                   initial={{ opacity: 0, y: 30 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, delay: index * 0.1 }}
-                  className="bg-gray-100 dark:bg-gray-800 rounded-lg p-6 shadow-lg hover:shadow-2xl transition-shadow duration-300 ease-in-out"
+                  className="bg-gray-100 dark:bg-gray-800 rounded-xl shadow-lg hover:shadow-2xl transition-all duration-300 ease-in-out flex flex-col justify-between p-6 min-h-[340px]"
                 >
-                  {/* Image */}
-                  <div className="flex justify-center mb-4">
-                    {cat.imageUrl ? (
-                      <Image
-                        src={cat.imageUrl}
-                        alt={cat.name}
-                        width={80}
-                        height={80}
-                        className="rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 bg-gray-300 dark:bg-gray-700 rounded-full" />
-                    )}
+                  {/* Top Section */}
+                  <div className="flex flex-col items-center text-center">
+                    {/* Image */}
+                    <div className="w-20 h-20 mb-4">
+                      {cat.imageUrl ? (
+                        <Image
+                          src={cat.imageUrl}
+                          alt={cat.name}
+                          width={80}
+                          height={80}
+                          className="rounded-full object-cover w-full h-full"
+                        />
+                      ) : (
+                        <div className="w-full h-full bg-gray-300 dark:bg-gray-700 rounded-full" />
+                      )}
+                    </div>
+
+                    {/* Name */}
+                    <h2 className="text-lg font-semibold text-gray-800 dark:text-white mb-2">
+                      {cat.name}
+                    </h2>
+
+                    {/* Description with See More / See Less */}
+                    <div className="text-sm text-gray-600 dark:text-gray-400 text-center">
+                      {expandedDescId === cat.id ? (
+                        <div
+                          dangerouslySetInnerHTML={{
+                            __html:
+                              cat.description ??
+                              "<em>No description available.</em>",
+                          }}
+                        />
+                      ) : (
+                        <div
+                          className="line-clamp-3"
+                          dangerouslySetInnerHTML={{
+                            __html:
+                              cat.description ??
+                              "<em>No description available.</em>",
+                          }}
+                        />
+                      )}
+
+                      {cat.description && cat.description.length > 100 && (
+                        <button
+                          onClick={(e) => {
+                            e.preventDefault();
+                            toggleDescription(cat.id);
+                          }}
+                          className="text-[#FA8C01] font-medium mt-1 hover:underline"
+                        >
+                          {expandedDescId === cat.id ? "See Less" : "See More"}
+                        </button>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Name */}
-                  <h2 className="text-xl font-semibold text-center mb-2 text-gray-800 dark:text-white">
-                    {cat.name}
-                  </h2>
-
-                  {/* Description */}
-                  <div
-                    className="text-sm text-gray-600 dark:text-gray-400 text-center mb-4"
-                    dangerouslySetInnerHTML={{
-                      __html:
-                        cat.description || "<em>No description available.</em>",
-                    }}
-                  />
-
-                  {/* Children */}
+                  {/* Children Section */}
                   {cat.children && cat.children.length > 0 && (
-                    <ul className="mt-3 text-sm text-gray-500 dark:text-gray-400 list-disc list-inside">
+                    <ul className="mt-3 text-sm text-gray-500 dark:text-gray-400 list-disc list-inside text-left overflow-y-auto max-h-[60px]">
                       {cat.children.map((child) => (
                         <li
                           key={child.id}
-                          className="hover:text-[#FA8C01] cursor-pointer"
+                          className="hover:text-[#FA8C01] cursor-pointer truncate"
                         >
                           {child.name}
                         </li>

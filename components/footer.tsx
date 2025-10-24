@@ -1,15 +1,11 @@
+import { motion } from "framer-motion";
 import NextLink from "next/link";
 import {
-  FaFacebook,
-  FaTwitter,
-  FaLinkedin,
-  FaInstagram,
-  FaGithub,
-  FaPhone,
   FaEnvelope,
+  FaFacebook,
   FaMapMarkerAlt,
+  FaPhone,
 } from "react-icons/fa";
-import { motion } from "framer-motion";
 
 const linkHoverFocus = {
   rest: { color: "inherit", textDecoration: "none", scale: 1 },
@@ -34,36 +30,87 @@ export default function Footer() {
               ISRA Construction World
             </h3>
             <p className="text-sm leading-relaxed">
-              We are a leading provider of innovative, sustainable, and
-              high-quality building solutions — delivering excellence in
-              residential, commercial, and industrial projects.
+              We deliver innovative, sustainable, and high-quality building
+              solutions, ensuring excellence across residential, commercial, and
+              industrial projects.
             </p>
 
             {/* Social Icons */}
+            {/* Social Icons */}
             <div className="flex gap-4 mt-4">
-              {[
-                { href: "https://www.facebook.com", icon: FaFacebook },
-                { href: "https://twitter.com", icon: FaTwitter },
-                { href: "https://www.linkedin.com", icon: FaLinkedin },
-                { href: "https://www.instagram.com", icon: FaInstagram },
-                { href: "https://github.com", icon: FaGithub },
-              ].map(({ href, icon: Icon }, i) => (
-                <motion.a
-                  key={i}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`Link to ${href}`}
-                  initial="rest"
-                  whileHover="hover"
-                  whileFocus="focus"
-                  animate="rest"
-                  variants={iconHoverFocus}
-                  className="text-2xl"
-                >
-                  <Icon />
-                </motion.a>
-              ))}
+              <motion.a
+                href="https://www.facebook.com/share/1FVrHMKRwD/"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Link to Facebook"
+                initial="rest"
+                whileHover="hover"
+                whileFocus="focus"
+                animate="rest"
+                variants={iconHoverFocus}
+                className="text-2xl"
+              >
+                <FaFacebook />
+              </motion.a>
+
+              {/*
+  <motion.a
+    href="https://twitter.com"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Link to Twitter"
+    initial="rest"
+    whileHover="hover"
+    whileFocus="focus"
+    animate="rest"
+    variants={iconHoverFocus}
+    className="text-2xl"
+  >
+    <FaTwitter />
+  </motion.a>
+  <motion.a
+    href="https://www.linkedin.com"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Link to LinkedIn"
+    initial="rest"
+    whileHover="hover"
+    whileFocus="focus"
+    animate="rest"
+    variants={iconHoverFocus}
+    className="text-2xl"
+  >
+    <FaLinkedin />
+  </motion.a>
+  <motion.a
+    href="https://www.instagram.com"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Link to Instagram"
+    initial="rest"
+    whileHover="hover"
+    whileFocus="focus"
+    animate="rest"
+    variants={iconHoverFocus}
+    className="text-2xl"
+  >
+    <FaInstagram />
+  </motion.a>
+  <motion.a
+    href="https://github.com"
+    target="_blank"
+    rel="noopener noreferrer"
+    aria-label="Link to GitHub"
+    initial="rest"
+    whileHover="hover"
+    whileFocus="focus"
+    animate="rest"
+    variants={iconHoverFocus}
+    className="text-2xl"
+  >
+    <FaGithub />
+  </motion.a>
+  */}
             </div>
           </div>
 
@@ -105,15 +152,15 @@ export default function Footer() {
             <ul className="space-y-3 text-sm">
               <li className="flex items-center gap-3">
                 <FaPhone className="text-lg" />
-                <span>+8801341822126</span>
+                <span>+8801711-193065</span>
               </li>
               <li className="flex items-center gap-3">
                 <FaEnvelope className="text-lg" />
-                <span>info@israconstruction.com</span>
+                <span>israconstructionworld@gmail.com</span>
               </li>
               <li className="flex items-center gap-3">
                 <FaMapMarkerAlt className="text-lg" />
-                <span>123 Builder St, Construct City</span>
+                <span>Jatrabari, Dhaka, Bangladesh</span>
               </li>
             </ul>
           </div>

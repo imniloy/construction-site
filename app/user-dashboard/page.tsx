@@ -1,9 +1,11 @@
+// UserDashboard.tsx (or main page.tsx)
 "use client";
-import { useState } from "react";
-import Cart from "@/components/cart";
 import AddProducts from "@/components/addProduct";
+import Cart from "@/components/cart";
 import MyOrders from "@/components/myOrder";
-import { motion, AnimatePresence } from "framer-motion";
+import MyProfile from "@/components/MyProfile"; // <-- NEW IMPORT
+import { AnimatePresence, motion } from "framer-motion";
+import { useState } from "react";
 
 // Tab animations
 const tabVariants = {
@@ -35,13 +37,14 @@ const containerVariants = {
 };
 
 export default function UserDashboard() {
-  const [activeTab, setActiveTab] = useState("myCart");
+  const [activeTab, setActiveTab] = useState("myProfile"); // <-- Changed default tab to 'myProfile' for demo
 
   const handleTabChange = (tab: string) => {
     setActiveTab(tab);
   };
 
   const tabs = [
+    { key: "myProfile", label: "My Profile" }, // <-- NEW TAB
     { key: "myCart", label: "My Cart" },
     { key: "myOrders", label: "My Order List" },
     // { key: "myProducts", label: "My Products" }, // Uncomment if needed
@@ -80,6 +83,18 @@ export default function UserDashboard() {
         {/* Main Content Area */}
         <div className="lg:w-3/4 w-full min-h-[300px] relative">
           <AnimatePresence mode="wait">
+            {activeTab === "myProfile" && ( // <-- NEW CONTENT RENDER LOGIC
+              <motion.div
+                key="myProfile"
+                className="w-full"
+                variants={contentVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                <MyProfile />
+              </motion.div>
+            )}
             {activeTab === "myCart" && (
               <motion.div
                 key="myCart"

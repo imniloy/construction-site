@@ -1,16 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { parseCookies } from "nookies";
-import Image from "next/image";
-import { CiUser } from "react-icons/ci";
-import { FaEdit, FaTrashAlt, FaShare, FaSearch } from "react-icons/fa";
 import { baseUrl } from "@/utils/constant";
-import { toast } from "react-toastify";
-import { useRouter } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { parseCookies } from "nookies";
+import { useEffect, useState } from "react";
+import { CiUser } from "react-icons/ci";
+import { FaEdit, FaSearch, FaShare, FaTrashAlt } from "react-icons/fa";
 import "react-quill-new/dist/quill.snow.css";
+import { toast } from "react-toastify";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), {
   ssr: false,
@@ -699,9 +699,12 @@ function PostCard({ post, currentUser, onEdit, onDelete }: PostCardProps) {
 
       {/* Content */}
       <div className="px-5 pb-4">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-snug mb-1">
-          {post.title}
-        </h3>
+        <div
+          className="text-lg text-gray-700 dark:text-gray-300 whitespace-pre-wrap mb-2"
+          dangerouslySetInnerHTML={{
+            __html: post.title || "",
+          }}
+        />
 
         {/* ✅ Category Display */}
         {post.category && (

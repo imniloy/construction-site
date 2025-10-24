@@ -1,23 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { toast } from "react-toastify";
+import { useParams } from "next/navigation";
 import { parseCookies } from "nookies";
+import { useEffect, useState } from "react";
 import ReactPlayer from "react-player";
+import { toast } from "react-toastify";
 
-import { baseUrl } from "@/utils/constant";
-import { useAppDispatch } from "../store/hooks";
-import { addToCart } from "../store/cartSlice";
 import { Product } from "@/types/Product";
-import getDistanceKm from "@/utils/getKmFromCoordinates";
+import { baseUrl } from "@/utils/constant";
 import { getAreaNameFromCoords } from "@/utils/getAreaFromCoordinates";
+import getDistanceKm from "@/utils/getKmFromCoordinates";
+import { addToCart } from "../store/cartSlice";
+import { useAppDispatch } from "../store/hooks";
 import CartModal from "./cartModal";
 // *** Import Framer Motion ***
-import { motion, easeOut } from "framer-motion";
 import { store } from "@/store/store";
+import { easeOut, motion } from "framer-motion";
 
 export default function ProductDetailsPage() {
   const { id: productId } = useParams();
@@ -195,7 +195,7 @@ export default function ProductDetailsPage() {
       return;
     }
 
-    const ownerId = product?.store?.ownerId;
+    const ownerId = Number(product?.store?.owner?.id);
     const ownerType = product?.store?.ownerType;
 
     if (!ownerId || !ownerType) {
@@ -452,7 +452,7 @@ export default function ProductDetailsPage() {
                   {product.store?.name ?? "Unknown Store"}
                 </Link>
               </p>
-              <p>
+              {/* <p>
                 <strong>Store Link:</strong>{" "}
                 <Link
                   href={`${product.store?.link}`}
@@ -461,7 +461,7 @@ export default function ProductDetailsPage() {
                 >
                   {product.store?.link ?? "Link not available"}
                 </Link>
-              </p>
+              </p> */}
               <p>
                 <strong>Store Location:</strong>{" "}
                 {distanceToStore !== null
@@ -476,10 +476,10 @@ export default function ProductDetailsPage() {
 
           {/* Quantity & Add to Cart */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 pt-4">
-            <div className="flex items-center gap-2 border rounded-md px-auto sm:px-2 bg-white dark:bg-gray-800 shadow-sm">
+            <div className="flex items-center gap-2 border rounded-xl px-2 bg-white dark:bg-gray-800 shadow-sm">
               <button
                 onClick={() => setQuantity((prev) => Math.max(1, prev - 1))}
-                className="text-xl font-bold px-3 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+                className="text-xl font-bold px-4 py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition"
               >
                 -
               </button>
@@ -494,32 +494,34 @@ export default function ProductDetailsPage() {
               />
               <button
                 onClick={() => setQuantity((prev) => prev + 1)}
-                className="text-xl font-bold px-3 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition"
+                className="text-xl font-bold px-2 py-2 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-700 transition"
               >
                 +
               </button>
             </div>
 
-            <button
-              onClick={handleAddToCart}
-              className="bg-[#FA8C01] hover:bg-orange-600 text-white px-6 py-2 rounded-lg text-base font-semibold shadow-md transition-all w-auto"
-            >
-              Add to Cart
-            </button>
+            <div className="flex flex-col sm:flex-row gap-3 w-full sm:w-auto">
+              <button
+                onClick={handleAddToCart}
+                className="flex-1 sm:flex-none bg-gradient-to-r from-orange-500 to-yellow-500 hover:from-orange-600 hover:to-yellow-600 text-white px-6 py-3 rounded-xl text-base font-semibold shadow-md hover:shadow-lg transition-transform transform hover:scale-105"
+              >
+                Add to Cart
+              </button>
 
-            <button
-              onClick={handleBuyNow}
-              className="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg text-base font-semibold shadow-md transition-all w-auto"
-            >
-              Buy Now
-            </button>
+              <button
+                onClick={handleBuyNow}
+                className="flex-1 sm:flex-none bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white px-6 py-3 rounded-xl text-base font-semibold shadow-md hover:shadow-lg transition-transform transform hover:scale-105"
+              >
+                Buy Now
+              </button>
 
-            <button
-              onClick={() => handleChat()}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg text-base font-semibold shadow-md transition-all w-auto"
-            >
-              Chat with Seller
-            </button>
+              <button
+                onClick={() => handleChat()}
+                className="flex-1 sm:flex-none bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white px-6 py-3 rounded-xl text-base font-semibold shadow-md hover:shadow-lg transition-transform transform hover:scale-105"
+              >
+                Chat with Seller
+              </button>
+            </div>
           </div>
         </motion.div>
       </div>

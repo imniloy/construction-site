@@ -1,15 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState, ChangeEvent } from "react";
-import { parseCookies } from "nookies";
-import { toast } from "react-toastify";
 import { baseUrl } from "@/utils/constant";
-import { BsImages } from "react-icons/bs";
-import { FaCheckDouble, FaHeart, FaPaperPlane } from "react-icons/fa";
-import { IoShieldCheckmarkSharp } from "react-icons/io5";
+import { AnimatePresence, motion } from "framer-motion";
 import Image from "next/image";
+import { parseCookies } from "nookies";
+import { ChangeEvent, useEffect, useRef, useState } from "react";
+import { BsImages } from "react-icons/bs";
+import { FaCheckDouble, FaPaperPlane } from "react-icons/fa";
+import { IoShieldCheckmarkSharp } from "react-icons/io5";
+import { toast } from "react-toastify";
 import { io, Socket } from "socket.io-client";
-import { motion, AnimatePresence } from "framer-motion";
 
 export default function SeeAllChats() {
   const cookies = parseCookies();
@@ -86,12 +86,17 @@ export default function SeeAllChats() {
         prev.map((conv) => {
           if (conv.id !== convoId) return conv;
           const exists = (conv.chats || []).some((m: any) => m.id === chatId);
-          return exists
-            ? conv
-            : {
-                ...conv,
-                chats: [...(conv.chats || []), chat],
-              };
+          // Update the conversation's chats and last message
+          const updatedChats = exists
+            ? conv.chats
+            : [...(conv.chats || []), chat];
+
+          return {
+            ...conv,
+            chats: updatedChats,
+            // 💡 Ensure the last message is updated for the conversation list
+            lastMessage: updatedChats[updatedChats.length - 1],
+          };
         })
       );
     });
@@ -117,7 +122,7 @@ export default function SeeAllChats() {
     return () => {
       socket.disconnect();
     };
-  }, []); // Only runs once on mount
+  }, [selectedConversationId, user?.id]); // Added dependencies
 
   useEffect(() => {
     if (selectedConversationId !== null) {
@@ -141,9 +146,15 @@ export default function SeeAllChats() {
       const json = await res.json();
 
       if (json.status === "success") {
-        setConversations(json.data || []);
-        if (json.data.length) {
-          setSelectedConversationId(json.data[0].id);
+        const conversationsWithLastMessage = json.data.map((conv: any) => ({
+          ...conv,
+          // 💡 Assuming the backend returns lastMessage directly in the conversation object
+          chats: conv.chats || (conv.lastMessage ? [conv.lastMessage] : []),
+        }));
+
+        setConversations(conversationsWithLastMessage || []);
+        if (conversationsWithLastMessage.length) {
+          setSelectedConversationId(conversationsWithLastMessage[0].id);
         }
       } else {
         toast.error("Failed to fetch conversations.");
@@ -200,6 +211,11 @@ export default function SeeAllChats() {
       return;
     }
 
+    if (!selectedConversationId) {
+      toast.error("No conversation selected.");
+      return;
+    }
+
     if (!csrfToken) {
       toast.warning("CSRF token not ready. Please try again in a moment.");
       return;
@@ -228,18 +244,35 @@ export default function SeeAllChats() {
       const json = await res.json();
 
       if (json.status === "success") {
+        const sentMessage = json.data;
         setInput("");
         clearImage();
+
+        // 💡 Optimistically update local messages array with the new message
+        setMessages((prev) => [...prev, sentMessage]);
+
+        // 💡 Update conversations with the new message
+        setConversations((prev) =>
+          prev.map((conv) =>
+            conv.id === selectedConversationId
+              ? {
+                  ...conv,
+                  chats: [...conv.chats, sentMessage],
+                  lastMessage: sentMessage,
+                }
+              : conv
+          )
+        );
 
         // ✅ Emit message to others (just like ChatPage does)
         const newMessagePayload = {
           conversationId: selectedConversationId,
           senderId: user.id,
           senderType: user.type,
-          message: json.data?.message,
-          imageUrl: json.data?.imageUrl || null,
-          id: json.data?.id,
-          createdAt: json.data?.createdAt,
+          message: sentMessage?.message,
+          imageUrl: sentMessage?.imageUrl || null,
+          id: sentMessage?.id,
+          createdAt: sentMessage?.createdAt,
         };
 
         console.log(
@@ -294,7 +327,8 @@ export default function SeeAllChats() {
   };
 
   useEffect(() => {
-    console.log("📌 Messages changed:", messages);
+    // 💡 Scroll to bottom when messages change
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   const isCurrentUser = (msg: any) =>
@@ -329,7 +363,30 @@ export default function SeeAllChats() {
                 </div>
               ))
             : conversations.map((conv, i) => {
-                const latest = conv.chats?.[conv.chats.length - 1];
+                const latest =
+                  conv.lastMessage || conv.chats?.[conv.chats.length - 1];
+
+                // 💡 Find the other participant
+                const otherParticipant = conv.participants.find(
+                  (p: any) =>
+                    !(
+                      p.participantId === user.id &&
+                      p.participantType === user.type
+                    )
+                );
+
+                const participantName =
+                  otherParticipant?.full_name ||
+                  otherParticipant?.username ||
+                  "Unknown User";
+                const participantType =
+                  otherParticipant?.participantType || "user";
+                const participantImage =
+                  otherParticipant?.image?.includes("null") ||
+                  !otherParticipant?.image
+                    ? "/profile.jpg"
+                    : otherParticipant?.image;
+
                 return (
                   <motion.div
                     key={`${conv.id}-${i}`}
@@ -345,29 +402,32 @@ export default function SeeAllChats() {
                   >
                     <div className="w-14 h-14 rounded-full overflow-hidden relative">
                       <Image
-                        src="/user.png"
-                        alt="User"
+                        src={participantImage} // 💡 Use participant image
+                        alt={participantName}
                         fill
                         className="object-cover"
+                        unoptimized
                       />
                     </div>
                     <div className="flex-1 text-md space-y-1">
                       <div className="flex items-center justify-between">
-                        <p className="font-semibold text-gray-700">
-                          {user.type === "user" ? "Agent" : "User"}{" "}
+                        <p className="font-semibold text-gray-700 dark:text-white">
+                          {participantName} {/* 💡 Use participant name */}
                         </p>
                         <span className="text-xs px-2 py-1 bg-[#FFE2BD] text-[#FA8C01] rounded-full font-semibold">
-                          {user.type === "user" ? "Agent" : "User"}
+                          {participantType.charAt(0).toUpperCase() +
+                            participantType.slice(1)}{" "}
+                          {/* Agent/User */}
                         </span>
                       </div>
-                      <p className="text-sm font-semibold text-gray-600 ">
+                      {/* 💡 Removed: <p className="text-sm font-semibold text-gray-600 ">
                         {`Chat id : ${conv?.id}`}
-                      </p>
+                      </p> */}
                       <p className="text-sm text-gray-500 dark:text-gray-300 line-clamp-1">
                         {latest?.message
                           ? latest.message
                           : latest?.imageUrl
-                            ? "image"
+                            ? "🖼️ Image" // 💡 Show indicator for image
                             : "No Messages yet"}
                       </p>
                       <p className="text-xs text-gray-400">
@@ -381,33 +441,11 @@ export default function SeeAllChats() {
               })}
         </div>
 
+        {/* ------------------------------------------------------------- */}
+
         {/* Chat Window */}
         <div className="w-full lg:w-2/3 space-y-4 pl-4 border-l border-gray-300 dark:border-gray-600">
           <h2 className="text-xl font-semibold">Chat Conversation</h2>
-
-          {/* Ad Preview */}
-          {/* <div className="relative flex flex-col sm:flex-row gap-4 px-4 py-6 border rounded shadow-sm bg-white dark:bg-gray-700">
-            <div className="absolute top-2 right-2 w-8 h-8 border border-gray-300 rounded-full flex items-center justify-center bg-white dark:bg-gray-700 z-10">
-              <FaHeart className="text-gray-500" />
-            </div>
-            <div className="w-full sm:w-1/4 aspect-video bg-gray-300 dark:bg-gray-600 rounded overflow-hidden relative">
-              <Image
-                src="/ad-details-page.png"
-                alt="Ad"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <div className="flex-1 text-md space-y-1">
-              <h3 className="font-semibold">Ad Title Placeholder</h3>
-              <p className="text-[#FA8C01] text-sm font-semibold">
-                ISRA Construction World
-              </p>
-              <p className="text-gray-500">Beds: 4, Baths: 5</p>
-              <p className="text-gray-500">Gulshan, Dhaka</p>
-              <p className="text-[#D2153D] text-lg font-bold">Tk. 123,412</p>
-            </div>
-          </div> */}
 
           {/* Safety Tip */}
           <div className="bg-[#FFE2BD] text-red-800 rounded-md px-4 py-6 text-sm">
@@ -464,18 +502,22 @@ export default function SeeAllChats() {
                             : "bg-white dark:bg-gray-600 text-black dark:text-white"
                         }`}
                       >
+                        {/* 💡 FIX: Ensure image is shown if available, with a small padding around the image */}
+                        {msg.imageUrl && msg.imageUrl.trim() !== "" && (
+                          <div className="p-1">
+                            <Image
+                              src={msg.imageUrl}
+                              alt="Chat Image"
+                              width={200}
+                              height={150}
+                              className="rounded w-full h-auto max-w-[200px] max-h-[150px]"
+                              unoptimized
+                            />
+                          </div>
+                        )}
+                        {/* 💡 Show message if it exists */}
                         {msg.message && (
                           <div className="p-4">{msg.message}</div>
-                        )}
-                        {msg.imageUrl && msg.imageUrl.trim() !== "" && (
-                          <Image
-                            src={msg.imageUrl}
-                            alt="Chat Image"
-                            width={200}
-                            height={150}
-                            className="rounded w-full h-auto"
-                            unoptimized
-                          />
                         )}
                       </div>
                       <div className="text-xs text-gray-400 mt-1 flex items-center gap-1">
@@ -493,9 +535,18 @@ export default function SeeAllChats() {
             {/* Typing Indicator */}
             {Object.keys(typingUsers).length > 0 && (
               <div className="italic text-sm text-gray-500 dark:text-gray-300">
-                {Object.keys(typingUsers).map((id) => (
-                  <p key={id}>User {id} is typing...</p>
-                ))}
+                {Object.keys(typingUsers).map((id) => {
+                  const participant = conversations
+                    .find((c) => c.id === selectedConversationId)
+                    ?.participants.find(
+                      (p: any) => String(p.participantId) === id
+                    );
+                  const name =
+                    participant?.full_name ||
+                    participant?.username ||
+                    `User ${id}`;
+                  return <p key={id}>{name} is typing...</p>;
+                })}
               </div>
             )}
             <div ref={messagesEndRef} />
@@ -508,7 +559,7 @@ export default function SeeAllChats() {
               value={input}
               onChange={handleInputChange}
               placeholder="Type your message"
-              className="flex-1 min-w-0 border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#FA8C01]"
+              className="flex-1 min-w-0 border border-gray-300 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#FA8C01] text-gray-800 dark:bg-gray-700 dark:text-white"
               disabled={!selectedConversationId}
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !sending) {
@@ -519,7 +570,7 @@ export default function SeeAllChats() {
             />
             <input
               type="file"
-              accept="image/jpeg,image/jpg,image/png,image/webp,image/gif,image/bmp,image/svg+xml,image/x-icon,image/tiff,.jpeg,.jpg,.png,.webp,.gif,.bmp,.svg,.ico,.tiff"
+              accept="image/*" // Simplified accept attribute
               onChange={handleImageChange}
               className="hidden"
               id="image-upload"
@@ -543,8 +594,8 @@ export default function SeeAllChats() {
             <button
               type="button"
               onClick={handleSendMessage}
-              disabled={sending}
-              className="bg-[#FA8C01] p-2 rounded-md text-white min-w-[40px] flex items-center justify-center"
+              disabled={sending || !selectedConversationId}
+              className="bg-[#FA8C01] p-2 rounded-md text-white min-w-[40px] flex items-center justify-center disabled:opacity-50"
               title="Send message"
             >
               <FaPaperPlane className="text-xl" />
