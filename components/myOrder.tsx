@@ -12,6 +12,7 @@ import {
 } from "react-icons/bs";
 import { HiOutlineDownload } from "react-icons/hi";
 import { parseCookies } from "nookies";
+import { COLORS } from "@/config/colors";
 import { generateOrderPDF } from "@/utils/generateOrderPDF";
 
 import { motion, AnimatePresence, Variants } from "framer-motion";
@@ -183,8 +184,9 @@ export default function MyOrders() {
                 if (e.key === "Enter" || e.key === " ") setSelectedIndex(idx);
               }}
               className={`cursor-pointer p-3 sm:w-52 border rounded-md shadow-[2px_2px_8px_rgba(0,0,0,0.08)] flex flex-col items-center transition duration-300 ${
-                isSelected ? "bg-[#FA8C01] text-white" : "bg-white text-black"
+                isSelected ? "text-white" : "bg-white text-black"
               }`}
+              style={isSelected ? { backgroundColor: COLORS.accent } : {}}
               variants={cardVariants}
               initial="hidden"
               animate="visible"
@@ -193,8 +195,9 @@ export default function MyOrders() {
             >
               <IconComponent
                 className={`text-2xl mb-2 ${
-                  isSelected ? "text-white" : "text-[#FA8C01]"
+                  isSelected ? "text-white" : ""
                 }`}
+                style={!isSelected ? { color: COLORS.accent } : {}}
               />
               <h4 className="text-sm">{card.status}</h4>
               <p className="text-xs mt-1">({card.count})</p>
@@ -364,7 +367,8 @@ export default function MyOrders() {
               <div className="mt-6 text-right">
                 <button
                   onClick={() => generateOrderPDF(selectedOrder)}
-                  className="bg-[#FA8C01] hover:bg-orange-500 text-white px-4 py-2 rounded"
+                  className="hover:bg-orange-500 text-white px-4 py-2 rounded"
+                  style={{ backgroundColor: COLORS.accent }}
                 >
                   Download PDF
                 </button>

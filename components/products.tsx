@@ -1,17 +1,16 @@
 "use client";
-
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { FaEye, FaTrashAlt } from "react-icons/fa";
-import { BsFillPenFill, BsSearch, BsSliders } from "react-icons/bs";
-import { FaSave } from "react-icons/fa";
-import { parseCookies } from "nookies";
-import { toast } from "react-toastify";
-import Image from "next/image";
 import { baseUrl } from "@/utils/constant";
-import CategoryDropdown from "./categoryDropdown";
+import { COLORS } from "@/config/colors";
+import { AnimatePresence, motion } from "framer-motion";
 import dynamic from "next/dynamic";
+import Image from "next/image";
+import { parseCookies } from "nookies";
+import { useEffect, useState } from "react";
+import { BsFillPenFill, BsSearch } from "react-icons/bs";
+import { FaEye, FaSave, FaTimes, FaTrashAlt } from "react-icons/fa";
 import "react-quill-new/dist/quill.snow.css";
+import { toast } from "react-toastify";
+import CategoryDropdown from "./categoryDropdown";
 
 const ReactQuill = dynamic(() => import("react-quill-new"), {
   ssr: false,
@@ -23,13 +22,11 @@ const productItemVariants = {
   visible: { opacity: 1, y: 0 },
   hover: { scale: 1.03 },
 };
-
 const modalBackdropVariants = {
   hidden: { opacity: 0 },
   visible: { opacity: 1 },
   exit: { opacity: 0 },
 };
-
 const modalContentVariants = {
   hidden: { opacity: 0, scale: 0.9 },
   visible: { opacity: 1, scale: 1 },
@@ -52,7 +49,6 @@ export default function Products() {
     categoryId: "",
     isFeatured: false,
   });
-
   const [image1, setImage1] = useState<File | null>(null);
   const [image2, setImage2] = useState<File | null>(null);
   const [image3, setImage3] = useState<File | null>(null);
@@ -67,10 +63,18 @@ export default function Products() {
   const [productToDelete, setProductToDelete] = useState<number | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5; // you can adjust this number
+  const itemsPerPage = 5;
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [csrfToken, setCsrfToken] = useState("");
+  const [showBoostModal, setShowBoostModal] = useState(false);
+  const [productToBoost, setProductToBoost] = useState<number | null>(null);
+  const [boostAmount, setBoostAmount] = useState<number>(80);
+  const [boostDuration, setBoostDuration] = useState<number>(3);
+  const [isBoosting, setIsBoosting] = useState(false);
+
+  const boostAmountOptions = [50, 80, 100, 150, 200];
+  const boostDurationOptions = [1, 3, 7, 14, 30];
 
   const cookies = parseCookies();
   const user = cookies.user ? JSON.parse(cookies.user) : null;
@@ -79,7 +83,6 @@ export default function Products() {
     return null;
   }
 
-  // ✅ Get CSRF from cookie or fetch it
   useEffect(() => {
     const fetchCsrfToken = async () => {
       try {
@@ -88,18 +91,14 @@ export default function Products() {
         });
         const data = await res.json();
         console.log("✅ CSRF token from server:", data.csrfToken);
-
-        // Check if cookie is present
         const cookies = document.cookie;
         console.log("🍪 Cookies after /api/csrf-token fetch:", cookies);
-
         setCsrfToken(data.csrfToken);
       } catch (err) {
         console.error("❌ Failed to fetch CSRF token:", err);
         toast.error("Could not initialize login session. Please refresh.");
       }
     };
-
     fetchCsrfToken();
   }, []);
 
@@ -112,11 +111,9 @@ export default function Products() {
         fetch(`${baseUrl}/api/store`),
         fetch(`${baseUrl}/api/category`),
       ]);
-
       const productData = await productRes.json();
       const storeData = await storeRes.json();
       const categoryData = await categoryRes.json();
-
       setProducts(productData.data || []);
       setStores(storeData.data || []);
       setCategories(categoryData.data || []);
@@ -137,7 +134,6 @@ export default function Products() {
   const handleFileChange = (e: any, field: string) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     switch (field) {
       case "image1":
         setImage1(file);
@@ -160,7 +156,6 @@ export default function Products() {
       toast.warning("CSRF token not ready. Please try again in a moment.");
       return;
     }
-
     setIsSaving(true);
     const formData = new FormData();
     Object.entries(product).forEach(([key, value]) => {
@@ -173,12 +168,10 @@ export default function Products() {
         formData.append(key, String(value));
       }
     });
-
     if (image1) formData.append("image1", image1);
     if (image2) formData.append("image2", image2);
     if (image3) formData.append("image3", image3);
     if (video) formData.append("video", video);
-
     try {
       const response = await fetch(
         isEditing
@@ -193,9 +186,7 @@ export default function Products() {
           },
         }
       );
-
       if (!response.ok) throw new Error("Request failed");
-
       toast.success(isEditing ? "Product updated!" : "Product created!");
       setShowModal(false);
       fetchInitialData();
@@ -209,13 +200,11 @@ export default function Products() {
 
   const handleDelete = async () => {
     if (!productToDelete) return;
-
     setIsDeleting(true);
     if (!csrfToken) {
       toast.warning("CSRF token not ready. Please try again in a moment.");
       return;
     }
-
     try {
       await fetch(`${baseUrl}/api/product/${productToDelete}`, {
         method: "DELETE",
@@ -231,6 +220,38 @@ export default function Products() {
     } catch (err) {
       console.error(err);
       toast.error("Failed to delete product.");
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const handleBoost = async () => {
+    if (!productToBoost || !user?.id) return;
+    setIsBoosting(true);
+    try {
+      const response = await fetch(`${baseUrl}/boost-item`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRF-Token": csrfToken,
+        },
+        body: JSON.stringify({
+          agentId: user.id,
+          productId: productToBoost,
+          amount: boostAmount,
+          durationInDays: boostDuration,
+        }),
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Boost request failed");
+      toast.success("Product boosted successfully!");
+      setShowBoostModal(false);
+      fetchInitialData();
+    } catch (err) {
+      console.error(err);
+      toast.error("Failed to boost product.");
+    } finally {
+      setIsBoosting(false);
     }
   };
 
@@ -266,6 +287,7 @@ export default function Products() {
       setVideo(null);
     }
     setShowModal(true);
+    setShowBoostModal(false);
   };
 
   const renderCategoryOptions = (
@@ -279,18 +301,15 @@ export default function Products() {
           {indent + category.name}
         </option>
       );
-
       const childOptions = category.children?.length
         ? renderCategoryOptions(category.children, level + 1)
         : [];
-
       return [currentOption, ...childOptions];
     });
   };
 
   useEffect(() => {
     fetchInitialData();
-
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocation({
@@ -329,27 +348,21 @@ export default function Products() {
             value={searchQuery}
             onChange={(e) => {
               setSearchQuery(e.target.value);
-              setCurrentPage(1); // reset to page 1 on new search
+              setCurrentPage(1);
             }}
           />
-
-          <BsSearch className="absolute right-3 top-1/2 transform -translate-y-1/2 text-[#FA8C01]" />
+          <BsSearch className="absolute right-3 top-1/2 transform -translate-y-1/2" style={{ color: COLORS.accent }} />
         </div>
-
-        {/* <button className="p-2 sm:px-8 sm:py-2 sm:ml-2 ml-auto w-auto flex items-center justify-center border border-[#FA8C01] text-[#FA8C01] bg-white hover:bg-orange-50 transition">
-          <BsSliders />
-          <div className="hidden sm:inline ml-2">Filter</div>
-        </button> */}
-
         <button
           onClick={() => openModal()}
-          className="px-4 py-2 bg-[#FA8C01] text-white rounded-md ml-auto"
+          className="px-4 py-2 text-white rounded-md ml-auto"
+          style={{ backgroundColor: COLORS.accent }}
         >
           Create Product
         </button>
       </div>
 
-      {/* --- Product List --- */}
+      {/* Product List */}
       <div className="space-y-4">
         {paginatedProducts.map((prod: any) => (
           <motion.div
@@ -386,10 +399,9 @@ export default function Products() {
                 />
               )}
             </div>
-
             <div className="relative p-4 w-full">
               <h3 className="text-lg font-semibold mb-1">{prod.title}</h3>
-              <p className="text-sm text-[#FA8C01] font-medium mb-1">
+              <p className="text-sm font-medium mb-1" style={{ color: COLORS.accent }}>
                 {prod.store?.name || "No Store"}
               </p>
               <p className="text-md text-gray-500 dark:text-gray-400 mb-1">
@@ -406,13 +418,11 @@ export default function Products() {
                     })()
                   : ""}
               </p>
-
-              <p className="text-lg font-bold text-[#D2153D]">
+              <p className="text-lg font-bold" style={{ color: COLORS.error }}>
                 Tk {prod.price}
               </p>
-
               <div className="absolute bottom-2 right-2 flex space-x-2">
-                <div className="bg-[#FA8C01] text-white p-2 rounded-sm shadow-md cursor-pointer">
+                <div className="text-white p-2 rounded-sm shadow-md cursor-pointer" style={{ backgroundColor: COLORS.accent }}>
                   <FaEye className="h-4 w-4" />
                 </div>
                 <div
@@ -430,6 +440,18 @@ export default function Products() {
                 >
                   <FaTrashAlt className="h-4 w-4" />
                 </div>
+                {/* Boost Button */}
+                {prod.store?.owner?.id === currentOwnerId && (
+                  <button
+                    className="bg-[#4CAF50] text-white px-2 py-1 rounded-sm shadow-md cursor-pointer text-xs"
+                    onClick={() => {
+                      setProductToBoost(prod.id);
+                      setShowBoostModal(true);
+                    }}
+                  >
+                    Boost this product
+                  </button>
+                )}
               </div>
             </div>
           </motion.div>
@@ -445,7 +467,6 @@ export default function Products() {
         >
           {"<"} Previous
         </button>
-
         {[...Array(totalPages)].map((_, idx) => {
           const pageNum = idx + 1;
           return (
@@ -454,27 +475,28 @@ export default function Products() {
               onClick={() => setCurrentPage(pageNum)}
               className={`w-8 h-8 rounded font-semibold ${
                 pageNum === currentPage
-                  ? "bg-[#FA8C01] text-white"
+                  ? "text-white"
                   : "dark:bg-gray-800 text-gray-500 dark:text-white hover:bg-gray-200 dark:hover:bg-gray-700"
               }`}
+              style={pageNum === currentPage ? { backgroundColor: COLORS.accent } : {}}
             >
               {pageNum}
             </button>
           );
         })}
-
         <button
           onClick={() =>
             setCurrentPage((prev) => Math.min(prev + 1, totalPages))
           }
           disabled={currentPage === totalPages}
-          className="min-w-[80px] h-8 text-[#FA8C01] dark:bg-gray-700 rounded hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="min-w-[80px] h-8 dark:bg-gray-700 rounded hover:bg-gray-300 dark:hover:bg-gray-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ color: COLORS.accent }}
         >
           Next {">"}
         </button>
       </div>
 
-      {/* --- Modal --- */}
+      {/* Create/Edit Modal */}
       <AnimatePresence>
         {showModal && (
           <motion.div
@@ -492,10 +514,18 @@ export default function Products() {
               exit="exit"
               transition={{ duration: 0.3 }}
             >
-              {" "}
-              <h2 className="text-xl font-semibold mb-4">
-                {isEditing ? "Edit Product" : "Create Product"}
-              </h2>
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold">
+                  {isEditing ? "Edit Product" : "Create Product"}
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <FaTimes className="h-5 w-5" />
+                </button>
+              </div>
               <form onSubmit={handleSubmit} className="space-y-4">
                 <input
                   type="text"
@@ -543,7 +573,6 @@ export default function Products() {
                     ],
                   }}
                 />
-
                 <input
                   type="url"
                   name="link"
@@ -552,8 +581,6 @@ export default function Products() {
                   onChange={handleInputChange}
                   className="w-full border px-3 py-2"
                 />
-
-                {/* === Preview Existing Media === */}
                 {isEditing && (
                   <div className="space-y-2">
                     {product.imageUrl1 && (
@@ -571,7 +598,6 @@ export default function Products() {
                       onChange={(e) => handleFileChange(e, "image1")}
                       className="w-full"
                     />
-
                     {product.imageUrl2 && (
                       <Image
                         src={product.imageUrl2}
@@ -587,7 +613,6 @@ export default function Products() {
                       onChange={(e) => handleFileChange(e, "image2")}
                       className="w-full"
                     />
-
                     {product.imageUrl3 && (
                       <Image
                         src={product.imageUrl3}
@@ -614,7 +639,6 @@ export default function Products() {
                         Your browser does not support the video tag.
                       </video>
                     )}
-
                     <input
                       type="file"
                       accept="video/*"
@@ -623,8 +647,6 @@ export default function Products() {
                     />
                   </div>
                 )}
-
-                {/* === New Upload Fields if creating === */}
                 {!isEditing && (
                   <div className="space-y-2">
                     <input
@@ -653,7 +675,6 @@ export default function Products() {
                     />
                   </div>
                 )}
-
                 <div>
                   <label className="block text-sm font-medium mb-1">
                     Select Category
@@ -666,7 +687,6 @@ export default function Products() {
                     }
                   />
                 </div>
-
                 <select
                   name="storeId"
                   value={product.storeId}
@@ -683,7 +703,6 @@ export default function Products() {
                       </option>
                     ))}
                 </select>
-
                 <label className="flex items-center space-x-2">
                   <input
                     type="checkbox"
@@ -693,7 +712,6 @@ export default function Products() {
                   />
                   <span>Featured Product</span>
                 </label>
-
                 <div className="flex justify-between">
                   <button
                     type="button"
@@ -704,7 +722,8 @@ export default function Products() {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#FA8C01] text-white text-sm rounded-md inline-flex items-center"
+                    className="px-4 py-2 text-white text-sm rounded-md inline-flex items-center"
+                    style={{ backgroundColor: COLORS.accent }}
                     disabled={isSaving}
                   >
                     {isSaving ? (
@@ -745,7 +764,7 @@ export default function Products() {
         )}
       </AnimatePresence>
 
-      {/* --- Delete Modal --- */}
+      {/* Delete Modal */}
       <AnimatePresence>
         {showDeleteModal && (
           <motion.div
@@ -808,6 +827,124 @@ export default function Products() {
                   )}
                 </button>
               </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Boost Modal */}
+      <AnimatePresence>
+        {showBoostModal && (
+          <motion.div
+            className="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center"
+            variants={modalBackdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+          >
+            <motion.div
+              className="bg-white p-6 rounded-md shadow-lg w-full max-w-sm"
+              variants={modalContentVariants}
+              initial="hidden"
+              animate="visible"
+              exit="exit"
+              transition={{ duration: 0.3 }}
+            >
+              <div className="flex justify-between items-center mb-4">
+                <h2 className="text-xl font-semibold">Boost Product</h2>
+                <button
+                  type="button"
+                  onClick={() => setShowBoostModal(false)}
+                  className="text-gray-500 hover:text-gray-700"
+                >
+                  <FaTimes className="h-5 w-5" />
+                </button>
+              </div>
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  await handleBoost();
+                }}
+                className="space-y-4"
+              >
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Boost Amount (Tk)
+                  </label>
+                  <select
+                    value={boostAmount}
+                    onChange={(e) => setBoostAmount(Number(e.target.value))}
+                    className="w-full border px-3 py-2"
+                    required
+                  >
+                    {boostAmountOptions.map((amount) => (
+                      <option key={amount} value={amount}>
+                        {amount}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-1">
+                    Duration (Days)
+                  </label>
+                  <select
+                    value={boostDuration}
+                    onChange={(e) => setBoostDuration(Number(e.target.value))}
+                    className="w-full border px-3 py-2"
+                    required
+                  >
+                    {boostDurationOptions.map((days) => (
+                      <option key={days} value={days}>
+                        {days}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex justify-between">
+                  <button
+                    type="button"
+                    onClick={() => setShowBoostModal(false)}
+                    className="text-sm text-gray-600"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 text-white text-sm rounded-md inline-flex items-center"
+                    style={{ backgroundColor: COLORS.accent }}
+                    disabled={isBoosting}
+                  >
+                    {isBoosting ? (
+                      <>
+                        <svg
+                          className="animate-spin h-4 w-4 mr-2 text-white"
+                          xmlns="http://www.w3.org/2000/svg"
+                          fill="none"
+                          viewBox="0 0 24 24"
+                        >
+                          <circle
+                            className="opacity-25"
+                            cx="12"
+                            cy="12"
+                            r="10"
+                            stroke="currentColor"
+                            strokeWidth="4"
+                          ></circle>
+                          <path
+                            className="opacity-75"
+                            fill="currentColor"
+                            d="M4 12a8 8 0 018-8v4l3-3-3-3v4a8 8 0 100 16v-4l-3 3 3 3v-4a8 8 0 01-8-8z"
+                          ></path>
+                        </svg>
+                        Boosting...
+                      </>
+                    ) : (
+                      "Boost Now"
+                    )}
+                  </button>
+                </div>
+              </form>
             </motion.div>
           </motion.div>
         )}

@@ -1,12 +1,27 @@
 "use client";
 
 import { baseUrl } from "@/utils/constant";
-import Link from "next/link";
-import { useState, useEffect } from "react";
-import { FiEye, FiEyeOff } from "react-icons/fi";
-import { toast } from "react-toastify";
-import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { toast } from "react-toastify";
+
+// Interfaces for location data
+interface Division {
+  id: number;
+  name: string;
+}
+interface District {
+  id: number;
+  name: string;
+  division: Division;
+}
+interface Thana {
+  id: number;
+  name: string;
+  district: District;
+}
 
 export default function WorkerRegistrationPage() {
   const [showPassword, setShowPassword] = useState(false);
@@ -15,7 +30,7 @@ export default function WorkerRegistrationPage() {
   const [otp, setOtp] = useState("");
   const [csrfToken, setCsrfToken] = useState("");
 
-  // 🧠 Added State Variables
+  // Worker Info
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -27,9 +42,22 @@ export default function WorkerRegistrationPage() {
   const [latitude, setLatitude] = useState("");
   const [categoryName, setCategoryName] = useState("");
 
+  // Category state
+  const [categories, setCategories] = useState<{ id: number; name: string }[]>(
+    []
+  );
+
+  // Division/District/Thana states
+  const [divisions, setDivisions] = useState<Division[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [thanas, setThanas] = useState<Thana[]>([]);
+  const [selectedDivisionId, setSelectedDivisionId] = useState("");
+  const [selectedDistrictId, setSelectedDistrictId] = useState("");
+  const [selectedThanaId, setSelectedThanaId] = useState("");
+
   const router = useRouter();
 
-  // ✅ Get CSRF from cookie or fetch it
+  // ✅ Fetch CSRF token
   useEffect(() => {
     const fetchCsrfToken = async () => {
       try {
@@ -37,20 +65,57 @@ export default function WorkerRegistrationPage() {
           credentials: "include",
         });
         const data = await res.json();
-        console.log("✅ CSRF token from server:", data.csrfToken);
-
-        // Check if cookie is present
-        const cookies = document.cookie;
-        console.log("🍪 Cookies after /api/csrf-token fetch:", cookies);
-
         setCsrfToken(data.csrfToken);
       } catch (err) {
-        console.error("❌ Failed to fetch CSRF token:", err);
+        console.error("Failed to fetch CSRF token:", err);
         toast.error("Could not initialize login session. Please refresh.");
       }
     };
-
     fetchCsrfToken();
+  }, []);
+
+  // ✅ Fetch Worker Categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch(`${baseUrl}/api/worker-category`);
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data)) {
+          setCategories(data.data);
+        } else {
+          toast.error("Failed to load categories");
+        }
+      } catch (error) {
+        console.error("Error fetching categories:", error);
+        toast.error("Something went wrong while fetching categories");
+      }
+    };
+    fetchCategories();
+  }, []);
+
+  // ✅ Fetch Division, District, Thana
+  useEffect(() => {
+    const fetchDropdownData = async () => {
+      try {
+        const [divRes, distRes, thanaRes] = await Promise.all([
+          fetch(`${baseUrl}/api/division`),
+          fetch(`${baseUrl}/api/district`),
+          fetch(`${baseUrl}/api/thana`),
+        ]);
+
+        const divData = await divRes.json();
+        const distData = await distRes.json();
+        const thanaData = await thanaRes.json();
+
+        setDivisions(Array.isArray(divData.data) ? divData.data : []);
+        setDistricts(Array.isArray(distData.data) ? distData.data : []);
+        setThanas(Array.isArray(thanaData.data) ? thanaData.data : []);
+      } catch (error) {
+        console.error("Error fetching location data:", error);
+        toast.error("Failed to load location data");
+      }
+    };
+    fetchDropdownData();
   }, []);
 
   // 🌍 Get location
@@ -68,16 +133,20 @@ export default function WorkerRegistrationPage() {
     }
   }, []);
 
+  // ✅ Handle Registration
   const handleVerifyClick = () => {
-    if (!username) {
+    if (
+      !username ||
+      !fullName ||
+      !phoneNo ||
+      !categoryName ||
+      !selectedDivisionId ||
+      !selectedDistrictId ||
+      !selectedThanaId
+    ) {
       toast.error("Please fill out all required fields");
       return;
     }
-
-    // if (password !== confirmPassword) {
-    //   toast.error("Passwords do not match");
-    //   return;
-    // }
 
     const payload = {
       full_name: fullName,
@@ -90,6 +159,9 @@ export default function WorkerRegistrationPage() {
       latitude,
       otp,
       category_name: categoryName,
+      divisionId: Number(selectedDivisionId),
+      districtId: Number(selectedDistrictId),
+      thanaId: Number(selectedThanaId),
     };
 
     fetch(`${baseUrl}/api/workers`, {
@@ -105,17 +177,14 @@ export default function WorkerRegistrationPage() {
       .then((data) => {
         if (data.success) {
           toast.success("Registration complete!");
-          console.log("Server response:", data);
-          setTimeout(() => {
-            router.push("/");
-          });
+          router.push("/");
         } else {
           toast.error(data.message || "Registration failed");
         }
       })
       .catch((err) => {
-        toast.error("Something went wrong during registration");
         console.error("Registration failed:", err);
+        toast.error("Something went wrong during registration");
       });
   };
 
@@ -128,9 +197,10 @@ export default function WorkerRegistrationPage() {
             Welcome Worker!
           </h1>
           <p className="mt-2 text-gray-600 dark:text-gray-400 sm:text-sm">
-            Registration to have the best Products in Construction World
+            Join to have the best Products in Construction World
           </p>
         </div>
+
         {/* Registration Box */}
         <motion.div
           className="rounded-lg border border-gray-200 bg-white p-10 shadow-lg dark:border-gray-700 dark:bg-gray-800 sm:p-8"
@@ -138,21 +208,12 @@ export default function WorkerRegistrationPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease: "easeOut" }}
         >
-          {" "}
-          <h2 className="mb-6 pb-4 text-left text-xl font-semibold text-gray-700 dark:text-gray-100">
-            Registration
-          </h2>
           {/* Username */}
           <div className="mb-6">
-            <label
-              className="mb-2 block font-semibold text-gray-700 dark:text-gray-200"
-              htmlFor="username"
-            >
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
               Username
             </label>
             <input
-              id="username"
-              name="username"
               type="text"
               placeholder="Choose a username"
               value={username}
@@ -160,17 +221,13 @@ export default function WorkerRegistrationPage() {
               className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
             />
           </div>
+
           {/* Full Name */}
           <div className="mb-6">
-            <label
-              className="mb-2 block text-left font-semibold text-gray-700 dark:text-gray-200"
-              htmlFor="name"
-            >
-              Enter Name
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
+              Full Name
             </label>
             <input
-              id="name"
-              name="name"
               type="text"
               placeholder="Enter your full name"
               value={fullName}
@@ -178,17 +235,13 @@ export default function WorkerRegistrationPage() {
               className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
             />
           </div>
-          {/* Mobile Number */}
+
+          {/* Phone */}
           <div className="mb-6">
-            <label
-              className="mb-2 block text-left font-semibold text-gray-700 dark:text-gray-200"
-              htmlFor="mobile"
-            >
-              Enter Mobile Number
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
+              Mobile Number
             </label>
             <input
-              id="mobile"
-              name="mobile"
               type="tel"
               placeholder="Enter your mobile number"
               value={phoneNo}
@@ -196,35 +249,103 @@ export default function WorkerRegistrationPage() {
               className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
             />
           </div>
-          {/* Category Name */}
-          {/* <div className="mb-6">
-            <label
-              className="mb-2 block text-left font-semibold text-gray-700 dark:text-gray-200"
-              htmlFor="categoryName"
-            >
-              Enter Category Name
+
+          {/* ✅ Category Dropdown */}
+          <div className="mb-6">
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
+              Select Category
             </label>
-            <input
-              id="categoryName"
-              name="categoryName"
-              type="text"
-              placeholder="Enter your category"
+            <select
               value={categoryName}
               onChange={(e) => setCategoryName(e.target.value)}
               className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
-            />
-          </div> */}
+              required
+            >
+              <option value="">Select Category</option>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.name}>
+                  {cat.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Division Dropdown */}
+          <div className="mb-6">
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
+              Select Division
+            </label>
+            <select
+              value={selectedDivisionId}
+              onChange={(e) => {
+                setSelectedDivisionId(e.target.value);
+                setSelectedDistrictId("");
+                setSelectedThanaId("");
+              }}
+              className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
+            >
+              <option value="">Select Division</option>
+              {divisions.map((div) => (
+                <option key={div.id} value={div.id}>
+                  {div.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* District Dropdown */}
+          <div className="mb-6">
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
+              Select District
+            </label>
+            <select
+              value={selectedDistrictId}
+              onChange={(e) => {
+                setSelectedDistrictId(e.target.value);
+                setSelectedThanaId("");
+              }}
+              disabled={!selectedDivisionId}
+              className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
+            >
+              <option value="">Select District</option>
+              {districts
+                .filter((d) => d.division.id === Number(selectedDivisionId))
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+
+          {/* Thana Dropdown */}
+          <div className="mb-6">
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
+              Select Thana
+            </label>
+            <select
+              value={selectedThanaId}
+              onChange={(e) => setSelectedThanaId(e.target.value)}
+              disabled={!selectedDistrictId}
+              className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
+            >
+              <option value="">Select Thana</option>
+              {thanas
+                .filter((t) => t.district.id === Number(selectedDistrictId))
+                .map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+            </select>
+          </div>
+
           {/* Email */}
           <div className="mb-6">
-            <label
-              className="mb-2 block text-left font-semibold text-gray-700 dark:text-gray-200"
-              htmlFor="email"
-            >
-              Enter Email Address (Optional)
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
+              Email (Optional)
             </label>
             <input
-              id="email"
-              name="email"
               type="email"
               placeholder="Enter your email"
               value={email}
@@ -232,134 +353,42 @@ export default function WorkerRegistrationPage() {
               className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
             />
           </div>
+
           {/* Address */}
           <div className="mb-6">
-            <label
-              className="mb-2 block text-left font-semibold text-gray-700 dark:text-gray-200"
-              htmlFor="address"
-            >
-              Enter Address
+            <label className="mb-2 block font-semibold text-gray-700 dark:text-gray-200">
+              Address
             </label>
             <textarea
-              id="address"
-              name="address"
-              placeholder="Enter your address here"
+              placeholder="Enter your address"
               rows={3}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
             />
           </div>
-          {/* Password */}
-          {/* <div className="mb-6">
-            <label
-              className="mb-2 block text-left font-semibold text-gray-700 dark:text-gray-200"
-              htmlFor="password"
-            >
-              Password
-            </label>
-            <div className="relative">
-              <input
-                id="password"
-                name="password"
-                type={showPassword ? "text" : "password"}
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-3"
-              >
-                {showPassword ? <FiEyeOff size={20} /> : <FiEye size={20} />}
-              </button>
-            </div>
-          </div>
-          <div className="mb-6">
-            <label
-              className="mb-2 block text-left font-semibold text-gray-700 dark:text-gray-200"
-              htmlFor="confirmPassword"
-            >
-              Confirm Password
-            </label>
-            <div className="relative">
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type={showConfirmPassword ? "text" : "password"}
-                placeholder="Confirm your password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3 pr-10"
-              />
-              <button
-                type="button"
-                onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute inset-y-0 right-3"
-              >
-                {showConfirmPassword ? (
-                  <FiEyeOff size={20} />
-                ) : (
-                  <FiEye size={20} />
-                )}
-              </button>
-            </div>
-          </div>
-          {isOtpStage && (
-            <div className="mb-6">
-              <label
-                className="mb-2 block text-left font-semibold text-gray-700 dark:text-gray-200"
-                htmlFor="otp"
-              >
-                Enter OTP
-              </label>
-              <input
-                id="otp"
-                name="otp"
-                placeholder="Enter your OTP"
-                value={otp}
-                onChange={(e) => setOtp(e.target.value)}
-                className="w-full rounded-md border border-gray-300 bg-[#FFFBF6] px-4 py-3"
-              />
-            </div>
-          )} */}
-          {/* Action Section */}
-          <div
-            className={`mt-6 flex flex-wrap ${"flex-col items-start space-y-4"}`}
-          >
+
+          {/* Submit */}
+          <div className="mt-6 flex flex-col items-start space-y-4">
             <button
               onClick={handleVerifyClick}
               className="rounded-md bg-[#FA8C01] px-6 py-2 text-white hover:bg-[#e67c00]"
             >
-              {"Register"}
+              Submit
             </button>
 
-            <div className="space-y-2">
-              {/* <div className="flex items-center space-x-2">
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Already have an account?
-                </p>
-                <Link href="/worker-login">
-                  <span className="cursor-pointer text-md font-bold text-[#FA8C01] hover:underline">
-                    Log In
-                  </span>
-                </Link>
-              </div> */}
-              <div className="flex items-center space-x-2">
-                <p className="text-sm text-gray-600 dark:text-gray-300">
-                  Want to invest instead?
-                </p>
-                <Link href="/investor-registration">
-                  <span className="cursor-pointer text-md font-bold text-[#FA8C01] hover:underline">
-                    Register as Investor
-                  </span>
-                </Link>
-              </div>
+            <div className="flex items-center space-x-2">
+              <p className="text-sm text-gray-600 dark:text-gray-300">
+                Want to invest instead?
+              </p>
+              <Link href="/investor-registration">
+                <span className="cursor-pointer text-md font-bold text-[#FA8C01] hover:underline">
+                  Register as Investor
+                </span>
+              </Link>
             </div>
           </div>
-        </motion.div>{" "}
+        </motion.div>
       </div>
     </div>
   );

@@ -26,7 +26,7 @@ export default function SeeAllChats() {
   const [input, setInput] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
-  const [typingUsers, setTypingUsers] = useState<Record<number, boolean>>({}); // {conversationId: boolean}
+  const [typingUsers, setTypingUsers] = useState<Record<number, boolean>>({});
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const socketRef = useRef<Socket | null>(null);
@@ -43,7 +43,6 @@ export default function SeeAllChats() {
         const data = await res.json();
         console.log("✅ CSRF token from server:", data.csrfToken);
 
-        // Check if cookie is present
         const cookies = document.cookie;
         console.log("🍪 Cookies after /api/csrf-token fetch:", cookies);
 
@@ -85,17 +84,18 @@ export default function SeeAllChats() {
       setConversations((prev) =>
         prev.map((conv) => {
           if (conv.id !== convoId) return conv;
-          const exists = (conv.chats || []).some((m: any) => m.id === chatId);
-          // Update the conversation's chats and last message
-          const updatedChats = exists
-            ? conv.chats
-            : [...(conv.chats || []), chat];
+          const exists = (conv.messages || []).some(
+            (m: any) => m.id === chatId
+          );
+          // 💡 FIX: Update messages array instead of chats
+          const updatedMessages = exists
+            ? conv.messages
+            : [...(conv.messages || []), chat];
 
           return {
             ...conv,
-            chats: updatedChats,
-            // 💡 Ensure the last message is updated for the conversation list
-            lastMessage: updatedChats[updatedChats.length - 1],
+            messages: updatedMessages,
+            lastMessage: chat, // Update last message
           };
         })
       );
@@ -118,25 +118,12 @@ export default function SeeAllChats() {
       }
     });
 
-    // ✅ Cleanup on unmount
     return () => {
       socket.disconnect();
     };
-  }, [selectedConversationId, user?.id]); // Added dependencies
+  }, [selectedConversationId, user?.id]);
 
-  useEffect(() => {
-    if (selectedConversationId !== null) {
-      const selected = conversations.find(
-        (c) => c.id === selectedConversationId
-      );
-      setMessages(selected?.chats || []);
-
-      // ✅ Join room
-      socketRef.current?.emit("join", String(selectedConversationId));
-    }
-  }, [selectedConversationId, conversations]);
-
-  // Fetch conversations with loading indicator
+  // 💡 FIX: Fetch conversations and properly map messages
   const fetchConversations = async () => {
     setLoadingConversations(true);
     try {
@@ -146,15 +133,15 @@ export default function SeeAllChats() {
       const json = await res.json();
 
       if (json.status === "success") {
-        const conversationsWithLastMessage = json.data.map((conv: any) => ({
+        // 💡 FIX: Use messages array from API, not chats
+        const conversationsWithMessages = json.data.map((conv: any) => ({
           ...conv,
-          // 💡 Assuming the backend returns lastMessage directly in the conversation object
-          chats: conv.chats || (conv.lastMessage ? [conv.lastMessage] : []),
+          messages: conv.messages || [], // Use the messages array from API
         }));
 
-        setConversations(conversationsWithLastMessage || []);
-        if (conversationsWithLastMessage.length) {
-          setSelectedConversationId(conversationsWithLastMessage[0].id);
+        setConversations(conversationsWithMessages || []);
+        if (conversationsWithMessages.length) {
+          setSelectedConversationId(conversationsWithMessages[0].id);
         }
       } else {
         toast.error("Failed to fetch conversations.");
@@ -166,14 +153,15 @@ export default function SeeAllChats() {
     }
   };
 
-  // Fetch messages for selected conversation with loading
+  // 💡 FIX: Update messages when conversation is selected
   useEffect(() => {
     if (selectedConversationId !== null) {
       setLoadingMessages(true);
       const selected = conversations.find(
         (c) => c.id === selectedConversationId
       );
-      setMessages(selected?.chats || []);
+      // 💡 FIX: Use messages array instead of chats
+      setMessages(selected?.messages || []);
       setLoadingMessages(false);
 
       socketRef.current?.emit("join", String(selectedConversationId));
@@ -194,7 +182,6 @@ export default function SeeAllChats() {
     reader.onload = () => setImagePreview(reader.result as string);
     reader.readAsDataURL(file);
 
-    // ✅ Reset input value to allow same file selection next time
     e.target.value = "";
   };
 
@@ -204,7 +191,7 @@ export default function SeeAllChats() {
   };
 
   const handleSendMessage = async () => {
-    if (sending) return; // Prevent double trigger
+    if (sending) return;
 
     if (!input.trim() && !imageFile) {
       toast.warn("Enter a message or select an image.");
@@ -221,7 +208,7 @@ export default function SeeAllChats() {
       return;
     }
 
-    setSending(true); // Lock send action
+    setSending(true);
 
     const formData = new FormData();
     formData.append("conversationId", String(selectedConversationId));
@@ -248,23 +235,22 @@ export default function SeeAllChats() {
         setInput("");
         clearImage();
 
-        // 💡 Optimistically update local messages array with the new message
+        // 💡 Optimistically update local messages array
         setMessages((prev) => [...prev, sentMessage]);
 
-        // 💡 Update conversations with the new message
+        // 💡 FIX: Update conversations with new message in messages array
         setConversations((prev) =>
           prev.map((conv) =>
             conv.id === selectedConversationId
               ? {
                   ...conv,
-                  chats: [...conv.chats, sentMessage],
+                  messages: [...conv.messages, sentMessage],
                   lastMessage: sentMessage,
                 }
               : conv
           )
         );
 
-        // ✅ Emit message to others (just like ChatPage does)
         const newMessagePayload = {
           conversationId: selectedConversationId,
           senderId: user.id,
@@ -293,26 +279,23 @@ export default function SeeAllChats() {
     } catch (err) {
       toast.error("Error sending message.");
     } finally {
-      setSending(false); // Always reset
+      setSending(false);
     }
   };
 
   const typingDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Emit typing event when user types
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
     setInput(e.target.value);
 
     if (!selectedConversationId || !socketRef.current || !user) return;
 
-    // Emit "typing: true" when user starts typing
     socketRef.current.emit("typing", {
       conversationId: selectedConversationId,
       userId: user.id,
-      typing: true, // ✅
+      typing: true,
     });
 
-    // Debounce "typing: false"
     if (typingDebounceRef.current) {
       clearTimeout(typingDebounceRef.current);
     }
@@ -321,20 +304,18 @@ export default function SeeAllChats() {
       socketRef.current?.emit("typing", {
         conversationId: selectedConversationId,
         userId: user.id,
-        typing: false, // ✅
+        typing: false,
       });
-    }, 2000); // Adjust to your preference
+    }, 2000);
   };
 
   useEffect(() => {
-    // 💡 Scroll to bottom when messages change
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
   const isCurrentUser = (msg: any) =>
     msg.senderId === user?.id && msg.senderType === user?.type;
 
-  // Animation variants for Framer Motion
   const itemVariants = {
     hidden: { opacity: 0, y: 10 },
     visible: { opacity: 1, y: 0 },
@@ -348,8 +329,7 @@ export default function SeeAllChats() {
           <h2 className="text-lg font-semibold">All Chats</h2>
 
           {loadingConversations
-            ? // Placeholder skeletons for conversations
-              Array.from({ length: 5 }).map((_, i) => (
+            ? Array.from({ length: 5 }).map((_, i) => (
                 <div
                   key={"loading-convo-" + i}
                   className="py-3 px-3 flex items-center gap-3 animate-pulse"
@@ -363,10 +343,8 @@ export default function SeeAllChats() {
                 </div>
               ))
             : conversations.map((conv, i) => {
-                const latest =
-                  conv.lastMessage || conv.chats?.[conv.chats.length - 1];
+                const latest = conv.lastMessage;
 
-                // 💡 Find the other participant
                 const otherParticipant = conv.participants.find(
                   (p: any) =>
                     !(
@@ -402,7 +380,7 @@ export default function SeeAllChats() {
                   >
                     <div className="w-14 h-14 rounded-full overflow-hidden relative">
                       <Image
-                        src={participantImage} // 💡 Use participant image
+                        src={participantImage}
                         alt={participantName}
                         fill
                         className="object-cover"
@@ -412,27 +390,25 @@ export default function SeeAllChats() {
                     <div className="flex-1 text-md space-y-1">
                       <div className="flex items-center justify-between">
                         <p className="font-semibold text-gray-700 dark:text-white">
-                          {participantName} {/* 💡 Use participant name */}
+                          {participantName}
                         </p>
                         <span className="text-xs px-2 py-1 bg-[#FFE2BD] text-[#FA8C01] rounded-full font-semibold">
                           {participantType.charAt(0).toUpperCase() +
-                            participantType.slice(1)}{" "}
-                          {/* Agent/User */}
+                            participantType.slice(1)}
                         </span>
                       </div>
-                      {/* 💡 Removed: <p className="text-sm font-semibold text-gray-600 ">
-                        {`Chat id : ${conv?.id}`}
-                      </p> */}
                       <p className="text-sm text-gray-500 dark:text-gray-300 line-clamp-1">
                         {latest?.message
                           ? latest.message
                           : latest?.imageUrl
-                            ? "🖼️ Image" // 💡 Show indicator for image
+                            ? "🖼️ Image"
                             : "No Messages yet"}
                       </p>
                       <p className="text-xs text-gray-400">
                         {latest
-                          ? new Date(latest.createdAt).toLocaleString()
+                          ? new Date(
+                              latest.timestamp || latest.createdAt
+                            ).toLocaleString()
                           : ""}
                       </p>
                     </div>
@@ -440,8 +416,6 @@ export default function SeeAllChats() {
                 );
               })}
         </div>
-
-        {/* ------------------------------------------------------------- */}
 
         {/* Chat Window */}
         <div className="w-full lg:w-2/3 space-y-4 pl-4 border-l border-gray-300 dark:border-gray-600">
@@ -466,7 +440,6 @@ export default function SeeAllChats() {
           {/* Chat Messages */}
           <div className="max-h-[400px] overflow-y-auto space-y-4 scrollbar-thin scrollbar-thumb-[#FA8C01]">
             {loadingMessages ? (
-              // Message placeholders
               Array.from({ length: 4 }).map((_, i) => (
                 <div
                   key={"loading-msg-" + i}
@@ -486,7 +459,7 @@ export default function SeeAllChats() {
                   const isUser = isCurrentUser(msg);
                   return (
                     <motion.div
-                      key={`msg-${msg.id}-${msg.createdAt}-${i}`}
+                      key={`msg-${msg.id}-${msg.timestamp || msg.createdAt}-${i}`}
                       className={`flex flex-col ${
                         isUser ? "items-end" : "items-start"
                       }`}
@@ -502,7 +475,6 @@ export default function SeeAllChats() {
                             : "bg-white dark:bg-gray-600 text-black dark:text-white"
                         }`}
                       >
-                        {/* 💡 FIX: Ensure image is shown if available, with a small padding around the image */}
                         {msg.imageUrl && msg.imageUrl.trim() !== "" && (
                           <div className="p-1">
                             <Image
@@ -515,13 +487,14 @@ export default function SeeAllChats() {
                             />
                           </div>
                         )}
-                        {/* 💡 Show message if it exists */}
                         {msg.message && (
                           <div className="p-4">{msg.message}</div>
                         )}
                       </div>
                       <div className="text-xs text-gray-400 mt-1 flex items-center gap-1">
-                        {new Date(msg.createdAt).toLocaleTimeString()}
+                        {new Date(
+                          msg.timestamp || msg.createdAt
+                        ).toLocaleTimeString()}
                         {isUser && (
                           <FaCheckDouble className="text-gray-400 ml-1" />
                         )}
@@ -570,17 +543,11 @@ export default function SeeAllChats() {
             />
             <input
               type="file"
-              accept="image/*" // Simplified accept attribute
+              accept="image/*"
               onChange={handleImageChange}
               className="hidden"
               id="image-upload"
               disabled={!selectedConversationId}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !sending) {
-                  e.preventDefault();
-                  handleSendMessage();
-                }
-              }}
             />
 
             <label

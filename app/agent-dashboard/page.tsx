@@ -1,18 +1,19 @@
 "use client";
-import { useEffect, useState } from "react";
-import {
-  FaMapMarkerAlt,
-  FaBoxOpen,
-  FaShieldAlt,
-  FaClipboardCheck,
-} from "react-icons/fa";
+import AgentOrderManager from "@/components/agentOrderManager";
+import MyProfile from "@/components/agentProfile";
 import Dashboard from "@/components/dashboard-agent";
 import Products from "@/components/products";
-import Orders from "@/components/orders-agent";
 import StorePage from "@/components/store";
+import { AnimatePresence, motion } from "framer-motion";
 import { parseCookies } from "nookies";
-import { motion, AnimatePresence } from "framer-motion";
-import AgentOrderManager from "@/components/agentOrderManager";
+import { useEffect, useState } from "react";
+import {
+  FaBoxOpen,
+  FaClipboardCheck,
+  FaMapMarkerAlt,
+  FaShieldAlt,
+  FaUser,
+} from "react-icons/fa";
 
 // Sidebar tab animation
 const tabVariants = {
@@ -50,7 +51,6 @@ export default function AgentDashboard() {
   useEffect(() => {
     const cookies = parseCookies();
     const userCookie = cookies?.user;
-
     if (userCookie) {
       try {
         const user = JSON.parse(userCookie);
@@ -69,10 +69,27 @@ export default function AgentDashboard() {
   const handleTabChange = (tab: string) => setActiveTab(tab);
 
   const navItems = [
-    { key: "dashboard", label: "Dashboard" },
-    { key: "myStore", label: "My Store" },
-    { key: "myProducts", label: "My Products" },
-    { key: "myOrders", label: "My Order List" },
+    {
+      key: "dashboard",
+      label: "Dashboard",
+      icon: <FaClipboardCheck className="mr-2" />,
+    },
+    { key: "myStore", label: "My Store", icon: <FaBoxOpen className="mr-2" /> },
+    {
+      key: "myProducts",
+      label: "My Products",
+      icon: <FaShieldAlt className="mr-2" />,
+    },
+    {
+      key: "myOrders",
+      label: "My Order List",
+      icon: <FaMapMarkerAlt className="mr-2" />,
+    },
+    {
+      key: "myProfile",
+      label: "My Profile",
+      icon: <FaUser className="mr-2" />,
+    },
   ];
 
   return (
@@ -86,8 +103,7 @@ export default function AgentDashboard() {
         {/* Sidebar */}
         <div className="lg:w-1/4 w-full flex flex-col gap-3 border-r dark:border-gray-700 pr-4">
           <h2 className="text-2xl font-semibold mb-6">Agent Dashboard</h2>
-
-          {navItems.map(({ key, label }) => (
+          {navItems.map(({ key, label, icon }) => (
             <motion.button
               key={key}
               role="button"
@@ -96,7 +112,7 @@ export default function AgentDashboard() {
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") handleTabChange(key);
               }}
-              className={`text-left px-4 py-3 text-lg font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 transition-all duration-200 ${
+              className={`text-left px-4 py-3 text-lg font-medium rounded-md focus:outline-none focus:ring-2 focus:ring-orange-400 transition-all duration-200 flex items-center ${
                 activeTab === key
                   ? "bg-[#FA8C01] text-white"
                   : "bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-800 dark:text-white"
@@ -106,6 +122,7 @@ export default function AgentDashboard() {
               animate={activeTab === key ? "active" : "rest"}
               whileHover="hover"
             >
+              {icon}
               {label}
             </motion.button>
           ))}
@@ -160,6 +177,18 @@ export default function AgentDashboard() {
                 exit="exit"
               >
                 <AgentOrderManager />
+              </motion.div>
+            )}
+            {activeTab === "myProfile" && (
+              <motion.div
+                key="myProfile"
+                className="w-full"
+                variants={contentVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+              >
+                <MyProfile />
               </motion.div>
             )}
           </AnimatePresence>

@@ -9,6 +9,7 @@ import NextLink from "next/link";
 import { FaEnvelope } from "react-icons/fa";
 import Spinner from "@/components/Spinner";
 import { useRouter } from "next/navigation";
+import { COLORS } from "@/config/colors";
 
 export default function ClientLayoutWrapper({
   children,
@@ -56,7 +57,8 @@ export default function ClientLayoutWrapper({
       <button
         onClick={handleEnvelopeClick}
         title="Message Us"
-        className="fixed bottom-6 right-6 z-50 rounded-full bg-white dark:bg-gray-700 text-[#FA8C01] dark:text-white p-4 shadow-xl transition-all duration-300 hover:scale-110 active:scale-95 hover:shadow-2xl"
+        className="fixed bottom-6 right-6 z-50 rounded-full bg-white dark:bg-gray-700 dark:text-white p-4 shadow-xl transition-all duration-300 hover:scale-110 active:scale-95 hover:shadow-2xl"
+        style={{ color: COLORS.accent }}
       >
         <FaEnvelope className="text-2xl" />
       </button>

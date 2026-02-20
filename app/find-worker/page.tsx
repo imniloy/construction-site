@@ -1,10 +1,33 @@
 "use client";
-
 import { baseUrl } from "@/utils/constant";
+import { motion, Variants } from "framer-motion";
 import NextLink from "next/link";
 import React, { useEffect, useState } from "react";
-import { motion, Variants } from "framer-motion";
 import { toast } from "react-toastify";
+
+// Define interfaces
+interface Division {
+  id: number;
+  name: string;
+}
+
+interface District {
+  id: number;
+  name: string;
+  division: Division;
+}
+
+interface Thana {
+  id: number;
+  name: string;
+  district: District;
+}
+
+interface Category {
+  id: number;
+  name: string;
+  description?: string;
+}
 
 const containerVariants: Variants = {
   hidden: { opacity: 0, y: 20 },
@@ -49,7 +72,18 @@ const FindWorker = () => {
   const [userType, setUserType] = useState("user");
   const [csrfToken, setCsrfToken] = useState("");
 
-  // ✅ Get CSRF from cookie or fetch it
+  // Dropdown states
+  const [divisions, setDivisions] = useState<Division[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [thanas, setThanas] = useState<Thana[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  const [selectedDivisionId, setSelectedDivisionId] = useState("");
+  const [selectedDistrictId, setSelectedDistrictId] = useState("");
+  const [selectedThanaId, setSelectedThanaId] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState("");
+
+  // Fetch CSRF token
   useEffect(() => {
     const fetchCsrfToken = async () => {
       try {
@@ -57,25 +91,66 @@ const FindWorker = () => {
           credentials: "include",
         });
         const data = await res.json();
-        console.log("✅ CSRF token from server:", data.csrfToken);
-
-        // Check if cookie is present
-        const cookies = document.cookie;
-        console.log("🍪 Cookies after /api/csrf-token fetch:", cookies);
-
         setCsrfToken(data.csrfToken);
       } catch (err) {
-        console.error("❌ Failed to fetch CSRF token:", err);
+        console.error("Failed to fetch CSRF token:", err);
         toast.error("Could not initialize login session. Please refresh.");
       }
     };
-
     fetchCsrfToken();
   }, []);
 
+  // Fetch divisions, districts, thanas
+  useEffect(() => {
+    const fetchDropdownData = async () => {
+      try {
+        const [divisionRes, districtRes, thanaRes] = await Promise.all([
+          fetch(`${baseUrl}/api/division`),
+          fetch(`${baseUrl}/api/district`),
+          fetch(`${baseUrl}/api/thana`),
+        ]);
+
+        const divisionsData = await divisionRes.json();
+        const districtsData = await districtRes.json();
+        const thanasData = await thanaRes.json();
+
+        setDivisions(
+          Array.isArray(divisionsData.data) ? divisionsData.data : []
+        );
+        setDistricts(
+          Array.isArray(districtsData.data) ? districtsData.data : []
+        );
+        setThanas(Array.isArray(thanasData.data) ? thanasData.data : []);
+      } catch (error) {
+        toast.error("Failed to load location data");
+        console.error("Dropdown data fetch error:", error);
+      }
+    };
+    fetchDropdownData();
+  }, []);
+
+  // Fetch categories
+  useEffect(() => {
+    const fetchCategories = async () => {
+      try {
+        const res = await fetch(`${baseUrl}/api/worker-category`);
+        const data = await res.json();
+        if (data.success && Array.isArray(data.data)) {
+          setCategories(data.data);
+        } else {
+          toast.error("Failed to load categories");
+        }
+      } catch (error) {
+        console.error("Category fetch error:", error);
+        toast.error("Something went wrong while fetching categories");
+      }
+    };
+    fetchCategories();
+  }, []);
+
+  // Handle submit
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-
     if (!csrfToken) {
       toast.warning("CSRF token not ready. Please try again in a moment.");
       return;
@@ -83,7 +158,7 @@ const FindWorker = () => {
 
     const message = `
       Division: ${division}
-      Category: ${category}
+      Category ID: ${selectedCategoryId}
       District: ${district}
       Thana: ${thana}
       Area: ${area}
@@ -95,6 +170,10 @@ const FindWorker = () => {
       message,
       userId,
       userType,
+      divisionId: Number(selectedDivisionId),
+      districtId: Number(selectedDistrictId),
+      thanaId: Number(selectedThanaId),
+      categoryId: Number(selectedCategoryId),
     };
 
     try {
@@ -109,16 +188,15 @@ const FindWorker = () => {
       });
 
       const data = await response.json();
-
       if (response.ok) {
-        alert("Message sent successfully!");
+        toast.success("Message sent successfully!");
         console.log("API Response:", data);
       } else {
-        alert(`Error: ${data.message}`);
+        toast.error(`Error: ${data.message}`);
       }
     } catch (error) {
       console.error("Submission error:", error);
-      alert("Something went wrong. Try again later.");
+      toast.error("Something went wrong. Try again later.");
     }
   };
 
@@ -141,6 +219,7 @@ const FindWorker = () => {
             >
               Find Worker
             </motion.h2>
+
             <motion.form
               className="space-y-6"
               onSubmit={handleSubmit}
@@ -170,38 +249,27 @@ const FindWorker = () => {
                 />
               </motion.div>
 
-              {/* Select Division Field */}
+              {/* Select Division */}
               <motion.div variants={itemVariants}>
                 <label htmlFor="division" className="block text-sm font-medium">
                   Select Division
                 </label>
                 <select
                   id="division"
-                  value={division}
-                  onChange={(e) => setDivision(e.target.value)}
+                  value={selectedDivisionId}
+                  onChange={(e) => {
+                    setSelectedDivisionId(e.target.value);
+                    setSelectedDistrictId("");
+                    setSelectedThanaId("");
+                  }}
                   className="mt-2 w-full px-4 py-2 border rounded-md"
                 >
                   <option value="">Select Division</option>
-                  <option value="division1">Division 1</option>
-                  <option value="division2">Division 2</option>
-                  <option value="division3">Division 3</option>
-                </select>
-              </motion.div>
-
-              {/* Select Category */}
-              <motion.div variants={itemVariants}>
-                <label className="block text-sm font-medium">
-                  Select Category
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="mt-2 w-full px-4 py-2 border rounded-md"
-                >
-                  <option value="">Select Category</option>
-                  <option value="category1">Category 1</option>
-                  <option value="category2">Category 2</option>
-                  <option value="category3">Category 3</option>
+                  {divisions.map((div) => (
+                    <option key={div.id} value={div.id}>
+                      {div.name}
+                    </option>
+                  ))}
                 </select>
               </motion.div>
 
@@ -211,14 +279,24 @@ const FindWorker = () => {
                   Select District
                 </label>
                 <select
-                  value={district}
-                  onChange={(e) => setDistrict(e.target.value)}
+                  value={selectedDistrictId}
+                  onChange={(e) => {
+                    setSelectedDistrictId(e.target.value);
+                    setSelectedThanaId("");
+                  }}
+                  disabled={!selectedDivisionId}
                   className="mt-2 w-full px-4 py-2 border rounded-md"
                 >
                   <option value="">Select District</option>
-                  <option value="district1">District 1</option>
-                  <option value="district2">District 2</option>
-                  <option value="district3">District 3</option>
+                  {districts
+                    .filter(
+                      (dist) => dist.division.id === Number(selectedDivisionId)
+                    )
+                    .map((dist) => (
+                      <option key={dist.id} value={dist.id}>
+                        {dist.name}
+                      </option>
+                    ))}
                 </select>
               </motion.div>
 
@@ -228,14 +306,42 @@ const FindWorker = () => {
                   Select Thana
                 </label>
                 <select
-                  value={thana}
-                  onChange={(e) => setThana(e.target.value)}
+                  value={selectedThanaId}
+                  onChange={(e) => setSelectedThanaId(e.target.value)}
+                  disabled={!selectedDistrictId}
                   className="mt-2 w-full px-4 py-2 border rounded-md"
                 >
                   <option value="">Select Thana</option>
-                  <option value="thana1">Thana 1</option>
-                  <option value="thana2">Thana 2</option>
-                  <option value="thana3">Thana 3</option>
+                  {thanas
+                    .filter(
+                      (thana) =>
+                        thana.district.id === Number(selectedDistrictId)
+                    )
+                    .map((thana) => (
+                      <option key={thana.id} value={thana.id}>
+                        {thana.name}
+                      </option>
+                    ))}
+                </select>
+              </motion.div>
+
+              {/* Select Category */}
+              <motion.div variants={itemVariants}>
+                <label className="block text-sm font-medium">
+                  Select Category
+                </label>
+                <select
+                  value={selectedCategoryId}
+                  onChange={(e) => setSelectedCategoryId(e.target.value)}
+                  className="mt-2 w-full px-4 py-2 border rounded-md"
+                  required
+                >
+                  <option value="">Select Category</option>
+                  {categories.map((cat) => (
+                    <option key={cat.id} value={cat.id}>
+                      {cat.name}
+                    </option>
+                  ))}
                 </select>
               </motion.div>
 
@@ -268,13 +374,12 @@ const FindWorker = () => {
 
                 {/* Register Now */}
                 <div className="text-md text-gray-700 dark:text-gray-300 inline-flex flex-col sm:flex-row items-center justify-center sm:ml-2">
-                  <div>Register As A Worker</div>
-
+                  <div>Join As A Worker</div>
                   <NextLink
                     href="/worker-registration"
                     className="mt-2 sm:mt-0 sm:ml-2 text-lg text-[#FA8C01] hover:text-orange-600"
                   >
-                    Register Now
+                    Join Now
                   </NextLink>
                 </div>
               </motion.div>

@@ -7,21 +7,26 @@ import {
   FaPhone,
 } from "react-icons/fa";
 
+import { COLORS } from "@/config/colors";
+
 const linkHoverFocus = {
   rest: { color: "inherit", textDecoration: "none", scale: 1 },
-  hover: { color: "#FFD700", scale: 1.05, transition: { duration: 0.3 } },
-  focus: { color: "#FFD700", scale: 1.05, transition: { duration: 0.3 } },
+  hover: { color: COLORS.accent, scale: 1.05, transition: { duration: 0.3 } },
+  focus: { color: COLORS.accent, scale: 1.05, transition: { duration: 0.3 } },
 };
 
 const iconHoverFocus = {
   rest: { color: "white", scale: 1 },
-  hover: { color: "#FFD700", scale: 1.15, transition: { duration: 0.3 } },
-  focus: { color: "#FFD700", scale: 1.15, transition: { duration: 0.3 } },
+  hover: { color: COLORS.accent, scale: 1.15, transition: { duration: 0.3 } },
+  focus: { color: COLORS.accent, scale: 1.15, transition: { duration: 0.3 } },
 };
 
 export default function Footer() {
   return (
-    <footer className="font-footer bg-[#FA8C01] dark:bg-[#1A1A1A] text-white dark:text-gray-200 py-10 px-4 sm:px-6">
+    <footer
+      className="font-footer text-black dark:text-gray-200 py-10 px-4 sm:px-6"
+      style={{ backgroundColor: COLORS.accent }}
+    >
       <div className="max-w-[1280px] mx-auto">
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10">
           {/* Column 1: About */}
@@ -39,16 +44,16 @@ export default function Footer() {
             {/* Social Icons */}
             <div className="flex gap-4 mt-4">
               <motion.a
-                href="https://www.facebook.com/share/1FVrHMKRwD/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Link to Facebook"
-                initial="rest"
-                whileHover="hover"
-                whileFocus="focus"
                 animate="rest"
-                variants={iconHoverFocus}
+                aria-label="Link to Facebook"
                 className="text-2xl"
+                href="https://www.facebook.com/share/1FVrHMKRwD/"
+                initial="rest"
+                rel="noopener noreferrer"
+                target="_blank"
+                variants={iconHoverFocus}
+                whileFocus="focus"
+                whileHover="hover"
               >
                 <FaFacebook />
               </motion.a>
@@ -127,15 +132,15 @@ export default function Footer() {
               ].map((item) => (
                 <li key={item.href}>
                   <motion.div
-                    initial="rest"
-                    whileHover="hover"
-                    whileFocus="focus"
                     animate="rest"
+                    initial="rest"
                     variants={linkHoverFocus}
+                    whileFocus="focus"
+                    whileHover="hover"
                   >
                     <NextLink
-                      href={item.href}
                       className="cursor-pointer"
+                      href={item.href}
                       tabIndex={0}
                     >
                       {item.label}
@@ -175,15 +180,15 @@ export default function Footer() {
               ].map((item) => (
                 <li key={item.href}>
                   <motion.div
-                    initial="rest"
-                    whileHover="hover"
-                    whileFocus="focus"
                     animate="rest"
+                    initial="rest"
                     variants={linkHoverFocus}
+                    whileFocus="focus"
+                    whileHover="hover"
                   >
                     <NextLink
-                      href={item.href}
                       className="cursor-pointer"
+                      href={item.href}
                       tabIndex={0}
                     >
                       {item.label}

@@ -4,18 +4,18 @@ export const siteConfig = {
   name: "ISRA Construction World",
   description: "Take best construction help for your projects",
   navItems: [
-    {
-      label: "All ads",
-      href: "/ads",
-    },
-    {
-      label: "Consultancy",
-      href: "/house-design-consultancy",
-    },
-    {
-      label: "FAQ For Construction",
-      href: "/faq",
-    },
+    // {
+    //   label: "All ads",
+    //   href: "/ads",
+    // },
+    // {
+    //   label: "Consultancy",
+    //   href: "/house-design-consultancy",
+    // },
+    // {
+    //   label: "FAQ For Construction",
+    //   href: "/faq",
+    // },
     {
       label: "Log in",
       href: "/login",

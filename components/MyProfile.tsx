@@ -2,6 +2,7 @@
 "use client";
 
 import { baseUrl } from "@/utils/constant";
+import { COLORS } from "@/config/colors";
 import { motion, Variants } from "framer-motion";
 import { parseCookies } from "nookies";
 import { useEffect, useState } from "react";
@@ -170,7 +171,7 @@ export default function MyProfile() {
 
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8">
         {/* Profile Image / Avatar */}
-        <div className="w-28 h-28 flex-shrink-0 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center overflow-hidden border-4 border-[#FA8C01]">
+        <div className="w-28 h-28 flex-shrink-0 rounded-full bg-gray-200 dark:bg-gray-700 flex items-center justify-center overflow-hidden border-4" style={{ borderColor: COLORS.accent }}>
           {profile.image ? (
             <img
               src={profile.image}
@@ -184,7 +185,7 @@ export default function MyProfile() {
 
         {/* Name and Type */}
         <div className="text-center sm:text-left">
-          <h2 className="text-3xl font-extrabold text-[#FA8C01] dark:text-orange-400">
+          <h2 className="text-3xl font-extrabold dark:text-orange-400" style={{ color: COLORS.accent }}>
             {profile.full_name || "User"}
           </h2>
           <p className="text-lg text-gray-600 dark:text-gray-300 capitalize">
@@ -213,7 +214,7 @@ export default function MyProfile() {
               animate="visible"
               transition={{ delay: index * 0.1 + 0.5 }}
             >
-              <Icon className="text-xl text-[#FA8C01] mr-3 flex-shrink-0" />
+              <Icon className="text-xl mr-3 flex-shrink-0" style={{ color: COLORS.accent }} />
               <div>
                 <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
                   {detail.label}
@@ -233,7 +234,7 @@ export default function MyProfile() {
           animate="visible"
           transition={{ delay: 0.5 + profileDetails.length * 0.1 }}
         >
-          <FaMapMarkerAlt className="text-xl text-[#FA8C01] mr-3 flex-shrink-0" />
+          <FaMapMarkerAlt className="text-xl mr-3 flex-shrink-0" style={{ color: COLORS.accent }} />
           <div>
             <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
               Location

@@ -1,13 +1,29 @@
 "use client";
-
 import { baseUrl } from "@/utils/constant";
-import { easeOut, motion } from "framer-motion"; // Import Framer Motion
+import { easeOut, motion } from "framer-motion";
 import { Eye, EyeOff } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useState } from "react";
-import { toast } from "react-toastify"; // Import the toast functionality
+import { toast } from "react-toastify";
+
+// Define interfaces
+interface Division {
+  id: number;
+  name: string;
+}
+interface District {
+  id: number;
+  name: string;
+  division: Division;
+}
+interface Thana {
+  id: number;
+  name: string;
+  district: District;
+}
+
 const AgentRegistration = () => {
   const router = useRouter();
   const [formData, setFormData] = useState({
@@ -17,23 +33,21 @@ const AgentRegistration = () => {
     phone_no: "",
     latitude: "",
     longitude: "",
-    // category_name: "",
     category_mobile_number: "",
     company_address: "",
     password: "",
     address: "",
   });
-
-  const [divisions, setDivisions] = useState([]);
-  const [districts, setDistricts] = useState([]);
-  const [thanas, setThanas] = useState([]);
-
+  const [divisions, setDivisions] = useState<Division[]>([]);
+  const [districts, setDistricts] = useState<District[]>([]);
+  const [thanas, setThanas] = useState<Thana[]>([]);
   const [selectedDivisionId, setSelectedDivisionId] = useState("");
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [selectedThanaId, setSelectedThanaId] = useState("");
   const [csrfToken, setCsrfToken] = useState("");
-  const [showPassword, setShowPassword] = useState(false); // Password toggle
-  // ✅ Get CSRF from cookie or fetch it
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Fetch CSRF token
   useEffect(() => {
     const fetchCsrfToken = async () => {
       try {
@@ -41,22 +55,16 @@ const AgentRegistration = () => {
           credentials: "include",
         });
         const data = await res.json();
-        console.log("✅ CSRF token from server:", data.csrfToken);
-
-        // Check if cookie is present
-        const cookies = document.cookie;
-        console.log("🍪 Cookies after /api/csrf-token fetch:", cookies);
-
         setCsrfToken(data.csrfToken);
       } catch (err) {
-        console.error("❌ Failed to fetch CSRF token:", err);
+        console.error("Failed to fetch CSRF token:", err);
         toast.error("Could not initialize login session. Please refresh.");
       }
     };
-
     fetchCsrfToken();
   }, []);
 
+  // Fetch divisions, districts, and thanas
   useEffect(() => {
     const fetchDropdownData = async () => {
       try {
@@ -65,11 +73,9 @@ const AgentRegistration = () => {
           fetch(`${baseUrl}/api/district`),
           fetch(`${baseUrl}/api/thana`),
         ]);
-
         const divisionsData = await divisionRes.json();
         const districtsData = await districtRes.json();
         const thanasData = await thanaRes.json();
-
         setDivisions(
           Array.isArray(divisionsData.data) ? divisionsData.data : []
         );
@@ -82,10 +88,10 @@ const AgentRegistration = () => {
         console.error("Dropdown data fetch error:", error);
       }
     };
-
     fetchDropdownData();
   }, []);
 
+  // Handle form input changes
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
@@ -96,14 +102,25 @@ const AgentRegistration = () => {
     }));
   };
 
+  // Handle form submission
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!csrfToken) {
       toast.warning("CSRF token not ready. Please try again in a moment.");
       return;
     }
 
+    // Validate required fields
+    if (!formData.username || !formData.password) {
+      toast.error("Username and password are required.");
+      return;
+    }
+    if (!selectedDivisionId || !selectedDistrictId || !selectedThanaId) {
+      toast.error("Division, district, and thana are required.");
+      return;
+    }
+
+    // Construct the payload with divisionId, districtId, and thanaId
     const payload = {
       ...formData,
       divisionId: Number(selectedDivisionId),
@@ -111,17 +128,12 @@ const AgentRegistration = () => {
       thanaId: Number(selectedThanaId),
     };
 
-    if (!formData.username || !formData.password) {
-      toast.error("Username and password are required.");
-      return;
-    }
-
     try {
       const response = await fetch(`${baseUrl}/api/agents`, {
         method: "POST",
         credentials: "include",
         headers: {
-          "Content-Type": "application/json", // ✅ ADD THIS BACK
+          "Content-Type": "application/json",
           "X-CSRF-Token": csrfToken,
         },
         body: JSON.stringify(payload),
@@ -142,6 +154,7 @@ const AgentRegistration = () => {
     }
   };
 
+  // Fetch geolocation
   useEffect(() => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -175,12 +188,11 @@ const AgentRegistration = () => {
     }
   }, []);
 
-  // Motion variants for container and form
+  // Motion variants for animations
   const containerVariants = {
     hidden: { opacity: 0 },
     visible: { opacity: 1, transition: { staggerChildren: 0.15 } },
   };
-
   const formVariants = {
     hidden: { opacity: 0, y: 20 },
     visible: {
@@ -233,7 +245,7 @@ const AgentRegistration = () => {
               Register to Be An Agent
             </h2>
             <form className="space-y-6" onSubmit={handleSubmit}>
-              {/* Form fields */}
+              {/* Full Name */}
               <div>
                 <label
                   htmlFor="full_name"
@@ -251,23 +263,8 @@ const AgentRegistration = () => {
                   placeholder="Enter your name"
                 />
               </div>
-              {/* <div>
-                <label
-                  htmlFor="category_name"
-                  className="block text-sm font-medium text-gray-700 dark:text-gray-300"
-                >
-                  Enter Category Name
-                </label>
-                <input
-                  type="text"
-                  id="category_name"
-                  name="category_name"
-                  value={formData.category_name}
-                  onChange={handleChange}
-                  className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-500"
-                  placeholder="Enter your category name"
-                />
-              </div> */}
+
+              {/* Phone Number */}
               <div>
                 <label
                   htmlFor="phone_no"
@@ -285,6 +282,8 @@ const AgentRegistration = () => {
                   placeholder="Enter your mobile number"
                 />
               </div>
+
+              {/* Username */}
               <div>
                 <label
                   htmlFor="username"
@@ -303,7 +302,7 @@ const AgentRegistration = () => {
                 />
               </div>
 
-              {/* Password field */}
+              {/* Password */}
               <div className="relative">
                 <label
                   htmlFor="password"
@@ -331,6 +330,7 @@ const AgentRegistration = () => {
                 </div>
               </div>
 
+              {/* Email */}
               <div>
                 <label
                   htmlFor="email"
@@ -348,6 +348,8 @@ const AgentRegistration = () => {
                   placeholder="Enter your email"
                 />
               </div>
+
+              {/* Address */}
               <div>
                 <label
                   htmlFor="address"
@@ -365,6 +367,8 @@ const AgentRegistration = () => {
                   placeholder="Enter your address"
                 ></textarea>
               </div>
+
+              {/* Company Address */}
               <div>
                 <label
                   htmlFor="company_address"
@@ -382,13 +386,14 @@ const AgentRegistration = () => {
                   placeholder="Enter company address"
                 ></textarea>
               </div>
+
               {/* Division Dropdown */}
               <div>
                 <label
                   htmlFor="division"
                   className="block text-sm font-medium text-gray-700 dark:text-gray-300"
                 >
-                  Select Division
+                  Select Division <span className="text-red-500">*</span>
                 </label>
                 <select
                   id="division"
@@ -399,10 +404,10 @@ const AgentRegistration = () => {
                     setSelectedDistrictId("");
                     setSelectedThanaId("");
                   }}
-                  className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md"
+                  className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-500"
                 >
                   <option value="">-- Select Division --</option>
-                  {divisions.map((div: any) => (
+                  {divisions.map((div) => (
                     <option key={div.id} value={div.id}>
                       {div.name}
                     </option>
@@ -416,7 +421,7 @@ const AgentRegistration = () => {
                   htmlFor="district"
                   className="block text-sm font-medium text-gray-700 dark:text-gray-300"
                 >
-                  Select District
+                  Select District <span className="text-red-500">*</span>
                 </label>
                 <select
                   id="district"
@@ -427,15 +432,14 @@ const AgentRegistration = () => {
                     setSelectedThanaId("");
                   }}
                   disabled={!selectedDivisionId}
-                  className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md"
+                  className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-500"
                 >
                   <option value="">-- Select District --</option>
                   {districts
                     .filter(
-                      (dist: any) =>
-                        dist.division_id === Number(selectedDivisionId)
+                      (dist) => dist.division.id === Number(selectedDivisionId)
                     )
-                    .map((dist: any) => (
+                    .map((dist) => (
                       <option key={dist.id} value={dist.id}>
                         {dist.name}
                       </option>
@@ -449,7 +453,7 @@ const AgentRegistration = () => {
                   htmlFor="thana"
                   className="block text-sm font-medium text-gray-700 dark:text-gray-300"
                 >
-                  Select Thana
+                  Select Thana <span className="text-red-500">*</span>
                 </label>
                 <select
                   id="thana"
@@ -457,15 +461,15 @@ const AgentRegistration = () => {
                   value={selectedThanaId}
                   onChange={(e) => setSelectedThanaId(e.target.value)}
                   disabled={!selectedDistrictId}
-                  className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md"
+                  className="mt-2 w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-orange-500 dark:focus:ring-orange-500"
                 >
                   <option value="">-- Select Thana --</option>
                   {thanas
                     .filter(
-                      (thana: any) =>
-                        thana.district_id === Number(selectedDistrictId)
+                      (thana) =>
+                        thana.district.id === Number(selectedDistrictId)
                     )
-                    .map((thana: any) => (
+                    .map((thana) => (
                       <option key={thana.id} value={thana.id}>
                         {thana.name}
                       </option>
@@ -473,12 +477,15 @@ const AgentRegistration = () => {
                 </select>
               </div>
 
+              {/* Submit Button */}
               <button
                 type="submit"
                 className="w-full px-4 py-3 bg-[#FA8C01] text-white font-semibold rounded-md hover:bg-[#D67400] transition"
               >
                 Submit
               </button>
+
+              {/* Login Link */}
               <p className="text-sm sm:text-md text-center mt-4 text-gray-600 dark:text-gray-300">
                 Already have an account?{" "}
                 <Link

@@ -1,6 +1,7 @@
 "use client";
 
 import CartModal from "@/components/cartModal";
+import { COLORS } from "@/config/colors";
 import { addToCart, CartItem } from "@/store/cartSlice";
 import { useAppDispatch } from "@/store/hooks";
 import { store } from "@/store/store";
@@ -184,7 +185,8 @@ export default function ProductCard({
 
         {product.isFeatured && (
           <motion.span
-            className="absolute top-2 left-2 bg-[#FA8C01] text-xs px-2 py-1 rounded text-white"
+            className="absolute top-2 left-2 text-xs px-2 py-1 rounded text-white"
+            style={{ backgroundColor: COLORS.accent }}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.3 }}
@@ -213,7 +215,7 @@ export default function ProductCard({
               )}
             </p>
 
-            <p className="text-[#FA8C01] font-semibold text-md pb-2">
+            <p className="font-semibold text-md pb-2" style={{ color: COLORS.accent }}>
               ৳ {parseFloat(product.price).toLocaleString()}
             </p>
 
@@ -259,7 +261,8 @@ export default function ProductCard({
                   const val = parseInt(e.target.value);
                   if (!isNaN(val) && val > 0) setQuantity(val);
                 }}
-                className="w-12 text-center border border-gray-300 px-3 py-1 rounded-sm focus:ring-2 focus:ring-[#FA8C01]"
+                className="w-12 text-center border border-gray-300 px-3 py-1 rounded-sm focus:ring-2"
+                style={{ outlineColor: COLORS.accent }}
               />
               <motion.button
                 onClick={() => setQuantity((q) => q + 1)}
@@ -274,7 +277,8 @@ export default function ProductCard({
             <div className="flex space-x-2">
               <motion.button
                 onClick={handleAddToCart}
-                className="px-4 py-2 bg-[#FA8C01] text-xs text-white rounded-sm hover:bg-orange-600 focus:ring-2 focus:ring-orange-500"
+                className="px-4 py-2 text-xs text-white rounded-sm hover:bg-orange-600 focus:ring-2 focus:ring-orange-500"
+                style={{ backgroundColor: COLORS.accent }}
                 whileHover={{ scale: 1.05 }}
                 transition={{ duration: 0.3 }}
               >

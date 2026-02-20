@@ -5,12 +5,12 @@ const nextConfig = {
       {
         protocol: "https",
         hostname: "api.backend.construction.code-studio4.com",
-        pathname: "**",
+        pathname: "/**", // ✅ Fixed: should be "/**" not "**"
       },
       {
         protocol: "https",
         hostname: "i.pravatar.cc",
-        pathname: "**",
+        pathname: "/**", // ✅ Fixed
       },
       {
         protocol: "https",
@@ -32,5 +32,4 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
 };
-
 module.exports = nextConfig;

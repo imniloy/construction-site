@@ -1,19 +1,12 @@
 "use client";
 
-import {
-  FaMapMarkerAlt,
-  FaTimes,
-  FaThList,
-  FaSearch,
-  FaBookmark,
-} from "react-icons/fa";
-import { IoIosArrowDown, IoIosArrowUp } from "react-icons/io";
-import NextLink from "next/link";
-import Link from "next/link";
-import Image from "next/image";
-import { useEffect, useState } from "react";
 import { baseUrl } from "@/utils/constant";
-import { motion, AnimatePresence } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
+import Image from "next/image";
+import { default as Link, default as NextLink } from "next/link";
+import { useEffect, useState } from "react";
+import { FaMapMarkerAlt, FaSearch, FaThList, FaTimes } from "react-icons/fa";
+import { IoIosArrowDown, IoIosArrowUp } from "react-icons/io";
 
 const SkeletonCard = () => (
   <div className="animate-pulse flex flex-col md:flex-row bg-white dark:bg-gray-800 border dark:border-gray-700 rounded shadow overflow-hidden">
@@ -318,20 +311,12 @@ export default function AdsPage() {
               </p>
             </div>
             {/* <button className="flex items-center text-[#FA8C01]">
-              <FaBookmark className="mr-1" />{" "}
-              <span className="text-sm">Save Search</span>
-            </button> */}
+      <FaBookmark className="mr-1" />{" "}
+      <span className="text-sm">Save Search</span>
+    </button> */}
           </div>
 
-          {/* Billboard */}
-          <div className="w-full h-80 bg-gray-200 dark:bg-gray-700 rounded shadow">
-            {/* Replace with your image */}
-            <img
-              src="/construction_billboard.jpg"
-              alt="Ad Billboard"
-              className="w-full h-full object-cover rounded"
-            />
-          </div>
+          {/* Billboard section removed */}
 
           <motion.div
             key={currentPage} // triggers animation on page change
@@ -398,7 +383,9 @@ export default function AdsPage() {
               <button
                 key={i}
                 onClick={() => gotoPage(i + 1)}
-                className={`px-4 py-2 border rounded ${currentPage === i + 1 ? "bg-[#FA8C01] text-white" : ""}`}
+                className={`px-4 py-2 border rounded ${
+                  currentPage === i + 1 ? "bg-[#FA8C01] text-white" : ""
+                }`}
               >
                 {i + 1}
               </button>

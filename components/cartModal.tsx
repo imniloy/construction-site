@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { CartItem } from "@/store/cartSlice"; // reuse type
+import { COLORS } from "@/config/colors";
 import { motion, AnimatePresence } from "framer-motion";
 import { FaTrashAlt } from "react-icons/fa";
 import { BsCartFill } from "react-icons/bs";
@@ -229,7 +230,7 @@ export default function CartModal({
                             </button>
                           </div>
                           <div className="flex items-center space-x-4">
-                            <p className="font-semibold text-[#D2153D]">
+                            <p className="font-semibold" style={{ color: COLORS.error }}>
                               Tk {item.quantity * (item.price || 0)}
                             </p>
                             <button
@@ -331,13 +332,14 @@ export default function CartModal({
                   <p className="text-gray-700 dark:text-gray-300">
                     Items: {cartItems.length}
                   </p>
-                  <p className="font-semibold text-[#D2153D]">
+                  <p className="font-semibold" style={{ color: COLORS.error }}>
                     Total: Tk {totalAmount}
                   </p>
 
                   <motion.button
                     onClick={handleCheckout}
-                    className="w-full bg-[#FA8C01] text-white px-4 py-2 rounded hover:bg-orange-600"
+                    className="w-full text-white px-4 py-2 rounded hover:bg-orange-600"
+                    style={{ backgroundColor: COLORS.accent }}
                     whileTap={buttonTap}
                     whileHover={buttonHover}
                   >

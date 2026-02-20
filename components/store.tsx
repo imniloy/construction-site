@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { parseCookies } from "nookies";
 import { baseUrl } from "@/utils/constant";
 import { toast } from "react-toastify";
+import { COLORS } from "@/config/colors";
 import { getAreaNameFromCoords } from "@/utils/getAreaFromCoordinates";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -278,7 +279,8 @@ export default function StorePage() {
         <h1 className="text-2xl font-semibold">Stores</h1>
         <button
           onClick={() => openModal()}
-          className="px-4 py-2 bg-[#FA8C01] text-white rounded-md"
+          className="px-4 py-2 text-white rounded-md"
+          style={{ backgroundColor: COLORS.accent }}
         >
           Create Store
         </button>
@@ -383,7 +385,8 @@ export default function StorePage() {
                     name="name"
                     value={store.name}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-2 mt-2 border rounded-sm text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FA8C01]"
+                    className="w-full px-4 py-2 mt-2 border rounded-sm text-sm shadow-sm focus:outline-none focus:ring-2"
+                    style={{ outlineColor: COLORS.accent }}
                     required
                   />
                 </div>
@@ -401,7 +404,8 @@ export default function StorePage() {
                     name="link"
                     value={store.link}
                     onChange={handleInputChange}
-                    className="w-full px-4 py-2 mt-2 border rounded-sm text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-[#FA8C01]"
+                    className="w-full px-4 py-2 mt-2 border rounded-sm text-sm shadow-sm focus:outline-none focus:ring-2"
+                    style={{ outlineColor: COLORS.accent }}
                   />
                 </div>
 
@@ -434,7 +438,8 @@ export default function StorePage() {
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#FA8C01] text-white text-sm rounded-md inline-flex items-center"
+                    className="px-4 py-2 text-white text-sm rounded-md inline-flex items-center"
+                    style={{ backgroundColor: COLORS.accent }}
                     disabled={isSaving}
                   >
                     {isSaving ? (
